@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>How a 4-Player Splendor GTO Solver Thinks — 3Blue1Brown-Style Episode</title>
+  <title>How a 4-Player Base Splendor GTO Solver Thinks — 3Blue1Brown-Style Episode</title>
   <style>
     :root {
       --bg: #05070d;
@@ -186,21 +186,22 @@
     <nav class="nav-actions">
       <a class="btn" href="/">← Back to Solver</a>
       <a class="btn" href="/explorer.html">Interactive Sandbox</a>
-      <a class="btn btn-primary" href="/video/Splendor_GTO_3Blue1Brown_Episode.mp4" download>Download 1080p60 MP4</a>
+      <a class="btn" href="/docs/Splendor_4P_Base_GTO_Solver_Guide.pdf" target="_blank" rel="noopener">Base 4p PDF</a>
+      <a class="btn btn-primary" href="/video/Splendor_4P_Base_GTO_Explained.mp4" download>Download 1080p60 MP4</a>
     </nav>
   </header>
 
   <main class="stage">
-    <video id="episode" controls playsinline preload="metadata" poster="/video/episode_poster.png">
-      <source src="/video/Splendor_GTO_3Blue1Brown_Episode.mp4" type="video/mp4" />
+    <video id="episode" controls playsinline preload="metadata" poster="/video/base_episode_poster.png">
+      <source src="/video/Splendor_4P_Base_GTO_Explained.mp4" type="video/mp4" />
       Your browser does not support HTML5 MP4 video playback.
     </video>
   </main>
 
   <section class="meta">
     <div class="title-row">
-      <h1>How a 4-Player Splendor GTO Solver Thinks</h1>
-      <div class="specs">1080p · 60 fps · Manim Vector Math · Synced Narration &amp; Felt Piano · 3:10</div>
+      <h1>How a 4-Player Base Splendor GTO Solver Thinks</h1>
+      <div class="specs">1080p · 60 fps · Base Game Only · Manim Vector Math · Synced Narration &amp; Felt Piano · 6:37</div>
     </div>
 
     <div class="chapters" id="chapters"></div>
@@ -213,13 +214,14 @@
 
   <script>
     const CHAPTERS = [
-      { t: 0.0,   tag: "0:00", title: "Hook: All 4 Expansions" },
-      { t: 11.45, tag: "0:11", title: "I. 4-Player Simplex" },
-      { t: 38.20, tag: "0:38", title: "II. Hidden Worlds" },
-      { t: 63.93, tag: "1:04", title: "III. 4-Color IS-MCTS" },
-      { t: 89.34, tag: "1:29", title: "IV. DCFR & GTO Mixing" },
-      { t: 119.02, tag: "1:59", title: "V. Micro-Phases & Maxⁿ" },
-      { t: 159.62, tag: "2:40", title: "VI. Rust × PyTorch Loop" },
+      { t: 0.0,    tag: "0:00", title: "Part 0 · Base 4p Rules" },
+      { t: 45.57,  tag: "0:46", title: "I. 4p Simplex & Kingmaking" },
+      { t: 110.02, tag: "1:50", title: "II. Hidden Decks & Info Sets" },
+      { t: 144.12, tag: "2:24", title: "III. Eval, Hoarding & Softmax" },
+      { t: 201.72, tag: "3:22", title: "IV. 4-Color IS-MCTS & PUCT" },
+      { t: 255.65, tag: "4:16", title: "V. DCFR / RM+ GTO Mixing" },
+      { t: 311.13, tag: "5:11", title: "VI. Exact 15-VP Maxⁿ Endgames" },
+      { t: 343.87, tag: "5:44", title: "VII. PyTorch ResNet & Loop" },
     ];
 
     const video = document.getElementById("episode");
@@ -261,7 +263,7 @@
         video.currentTime = Math.max(0, video.currentTime - 5);
       } else if (e.code === "ArrowRight") {
         e.preventDefault();
-        video.currentTime = Math.min(video.duration || 191, video.currentTime + 5);
+        video.currentTime = Math.min(video.duration || 397, video.currentTime + 5);
       }
     });
   </script>

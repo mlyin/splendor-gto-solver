@@ -91,11 +91,18 @@ def cm_tex_parts(
     group = VGroup()
     for expr, col in parts:
         stripped = expr.strip()
-        if r"\sum" in stripped:
+        if stripped == "-":
+            m = cm_tex(expr, color=col, height=height)
+            m.scale_to_fit_width(height * 0.50)
+            group.add(m)
+            continue
+        if r"\frac" in stripped and r"\sum" in stripped:
+            h = height * 2.25
+        elif r"\sum" in stripped:
             h = height * 1.95
         elif r"\frac" in stripped:
             h = height * 1.65
-        elif stripped in {"+", "-", r"\times", r"\longrightarrow", r"\Longrightarrow"}:
+        elif stripped in {"+", r"\times", r"\longrightarrow", r"\Longrightarrow"}:
             h = height * 0.58
         elif stripped in {"w", "x", "v", "u"}:
             h = height * 0.56
