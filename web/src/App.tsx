@@ -387,12 +387,12 @@ export const App: React.FC = () => {
           </button>
           <a
             className="btn-episode"
-            href="/Splendor_4P_GTO_Solver_Complete_Guide.pdf"
+            href="/Splendor_4P_Base_GTO_Solver_Guide.pdf"
             target="_blank"
             rel="noreferrer"
-            title="Read the complete 18-page technical PDF handbook explaining every algorithm, equation, expansion rule, and neural network detail"
+            title="Read the focused 12-page Base 4-Player Splendor GTO technical PDF guide"
           >
-            📄 PDF Guide
+            📄 Base Game PDF
           </a>
           <a
             className="btn-episode"

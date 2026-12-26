@@ -664,7 +664,7 @@ def fig_splendor_anatomy() -> str:
   <line x1="288" y1="62" x2="250" y2="62" stroke="#D97706" stroke-width="1.8" marker-end="url(#arr-an)"/>
   <text x="294" y="59" font-family="-apple-system,sans-serif" font-size="10.5" font-weight="800" fill="#0F172A">Permanent Bonus</text>
   <text x="294" y="72" font-family="-apple-system,sans-serif" font-size="9.5" fill="#475569">+1 White discount</text>
-  <text x="294" y="84" font-family="-apple-system,sans-serif" font-size="9" fill="#0369A1">forever + Noble/City req</text>
+  <text x="294" y="84" font-family="-apple-system,sans-serif" font-size="9" fill="#0369A1">forever + Noble visits</text>
 
   <!-- Divider -->
   <line x1="422" y1="22" x2="422" y2="202" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
