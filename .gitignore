@@ -1,0 +1,21 @@
+# Build outputs & caches
+engine/target/
+web/node_modules/
+web/dist/
+web/public/video/
+web/public/*.pdf
+training/.venv/
+training/__pycache__/
+training/models/data/
+training/models/*.pt
+video/.venv/
+video/__pycache__/
+video/media/
+video/cache/
+video/audio/
+video/preview_frames/
+video/final_frames/
+docs/cache/
+docs/*.html
+.DS_Store
+*.log

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How a 4-Player Splendor GTO Solver Thinks — 3Blue1Brown-Style Episode</title>
+  <style>
+    :root {
+      --bg: #05070d;
+      --surface: #0b101b;
+      --border: rgba(88, 196, 221, 0.22);
+      --blue: #58c4dd;
+      --yellow: #f4d03f;
+      --green: #83c167;
+      --muted: #94a3b8;
+      --text: #f1f5f9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 0%, #0d1526 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 20px 44px;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .diamond {
+      width: 14px;
+      height: 14px;
+      background: var(--yellow);
+      transform: rotate(45deg);
+      border: 1.5px solid #fff;
+      box-shadow: 0 0 12px rgba(244, 208, 63, 0.5);
+    }
+    .brand-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      letter-spacing: 0.2px;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+      cursor: pointer;
+    }
+    .btn:hover {
+      border-color: var(--blue);
+      background: rgba(88, 196, 221, 0.12);
+    }
+    .btn-primary {
+      border-color: rgba(244, 208, 63, 0.55);
+      background: rgba(244, 208, 63, 0.14);
+      color: var(--yellow);
+    }
+    .btn-primary:hover {
+      border-color: var(--yellow);
+      background: rgba(244, 208, 63, 0.24);
+    }
+    .stage {
+      width: 100%;
+      max-width: 1180px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid rgba(88, 196, 221, 0.30);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #090c14;
+    }
+    .meta {
+      width: 100%;
+      max-width: 1180px;
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      font-weight: 500;
+      color: #fff;
+    }
+    .specs {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .chapters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(154px, 1fr));
+      gap: 8px;
+    }
+    .chap {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.16s, background 0.16s;
+    }
+    .chap:hover {
+      border-color: var(--blue);
+      background: rgba(88, 196, 221, 0.09);
+    }
+    .chap.active {
+      border-color: var(--yellow);
+      background: rgba(244, 208, 63, 0.10);
+    }
+    .chap-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--blue);
+      margin-bottom: 3px;
+    }
+    .chap.active .chap-time {
+      color: var(--yellow);
+    }
+    .chap-name {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .foot {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="diamond"></span>
+      <span class="brand-title">Splendor GTO Studio</span>
+    </a>
+    <nav class="nav-actions">
+      <a class="btn" href="/">← Back to Solver</a>
+      <a class="btn" href="/explorer.html">Interactive Sandbox</a>
+      <a class="btn btn-primary" href="/video/Splendor_GTO_3Blue1Brown_Episode.mp4" download>Download 1080p60 MP4</a>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <video id="episode" controls playsinline preload="metadata" poster="/video/episode_poster.png">
+      <source src="/video/Splendor_GTO_3Blue1Brown_Episode.mp4" type="video/mp4" />
+      Your browser does not support HTML5 MP4 video playback.
+    </video>
+  </main>
+
+  <section class="meta">
+    <div class="title-row">
+      <h1>How a 4-Player Splendor GTO Solver Thinks</h1>
+      <div class="specs">1080p · 60 fps · Manim Vector Math · Synced Narration &amp; Felt Piano · 3:10</div>
+    </div>
+
+    <div class="chapters" id="chapters"></div>
+
+    <p class="foot">
+      Rendered with Manim Community, Computer Modern vector equations, real physical Splendor cards, and synced narration.
+      Press <kbd>Space</kbd> to play/pause, <kbd>←</kbd>/<kbd>→</kbd> to seek 5s, or click any chapter above to jump straight to that act.
+    </p>
+  </section>
+
+  <script>
+    const CHAPTERS = [
+      { t: 0.0,   tag: "0:00", title: "Hook: All 4 Expansions" },
+      { t: 11.45, tag: "0:11", title: "I. 4-Player Simplex" },
+      { t: 38.20, tag: "0:38", title: "II. Hidden Worlds" },
+      { t: 63.93, tag: "1:04", title: "III. 4-Color IS-MCTS" },
+      { t: 89.34, tag: "1:29", title: "IV. DCFR & GTO Mixing" },
+      { t: 119.02, tag: "1:59", title: "V. Micro-Phases & Maxⁿ" },
+      { t: 159.62, tag: "2:40", title: "VI. Rust × PyTorch Loop" },
+    ];
+
+    const video = document.getElementById("episode");
+    const container = document.getElementById("chapters");
+
+    const btns = CHAPTERS.map((ch, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chap" + (idx === 0 ? " active" : "");
+      b.innerHTML = `<div class="chap-time">${ch.tag}</div><div class="chap-name">${ch.title}</div>`;
+      b.addEventListener("click", () => {
+        video.currentTime = ch.t;
+        video.play().catch(() => {});
+      });
+      container.appendChild(b);
+      return b;
+    });
+
+    function syncChapter() {
+      const now = video.currentTime || 0;
+      let active = 0;
+      for (let i = 0; i < CHAPTERS.length; i++) {
+        if (now + 0.15 >= CHAPTERS[i].t) active = i;
+      }
+      btns.forEach((b, i) => b.classList.toggle("active", i === active));
+    }
+
+    video.addEventListener("timeupdate", syncChapter);
+    video.addEventListener("seeked", syncChapter);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        video.currentTime = Math.max(0, video.currentTime - 5);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        video.currentTime = Math.min(video.duration || 191, video.currentTime + 5);
+      }
+    });
+  </script>
+</body>
+</html>

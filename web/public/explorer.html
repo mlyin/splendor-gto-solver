@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How a 4-Player Splendor GTO Solver Thinks — Interactive Visual Episode</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #070a12;
+      --foreground: #e8edf7;
+      --card: #111724;
+      --border: #243046;
+      --primary: #58c4dd;
+      --primary-foreground: #070a12;
+      --muted-foreground: #94a3b8;
+    }
+  </style>
+  <style>
+    .math-serif { font-family: Georgia, 'Times New Roman', serif; }
+    .math-eq {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      letter-spacing: 0.3px;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-5xl mx-auto px-4 py-4 space-y-4">
+    <!-- Episode Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-widest text-[var(--primary)]">
+          Interactive Visual Essay • 3Blue1Brown Style
+        </div>
+        <h1 class="math-serif text-xl sm:text-2xl font-bold mt-0.5">
+          How a 4-Player Splendor GTO Solver Thinks
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          From the 4-player probability tetrahedron to Information-Set MCTS, Regret-Matching+, Exact Endgame Pruning, and Self-Play RL.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnPlay" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          ▶ Play Episode
+        </button>
+        <button id="btnVoice" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer" title="Toggle Web Speech voice narration">
+          🔇 Voice Off
+        </button>
+      </div>
+    </header>
+
+    <!-- Chapter Pills -->
+    <nav id="chapterNav" class="flex items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap text-xs"></nav>
+
+    <!-- Main Stage Card -->
+    <section class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--card)] shadow-lg">
+      <!-- 3b1b Animated Canvas Stage -->
+      <div class="relative w-full aspect-[16/9] min-h-[300px] max-h-[480px] bg-[#090d16]">
+        <canvas id="stage"></canvas>
+        <!-- Top-left Act Watermark -->
+        <div class="absolute top-3 left-4 pointer-events-none">
+          <div id="actKicker" class="text-xs font-bold tracking-widest uppercase text-[#58c4dd]"></div>
+          <div id="actTitle" class="math-serif text-base sm:text-lg font-bold text-[#f8fafc] drop-shadow"></div>
+        </div>
+        <!-- Bottom Equation Pill -->
+        <div id="eqOverlay" class="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-[#0b1020]/90 border border-[#58c4dd]/40 text-xs sm:text-sm text-[#fef08a] math-eq whitespace-nowrap max-w-[95%] overflow-x-auto pointer-events-none"></div>
+      </div>
+
+      <!-- Synchronized Progress Bar -->
+      <div class="h-1.5 w-full bg-[var(--border)] overflow-hidden">
+        <div id="progressFill" class="h-full bg-[#58c4dd] transition-all duration-150" style="width: 0%"></div>
+      </div>
+
+      <!-- Narration Caption + Prev/Next Beat -->
+      <div class="p-4 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <p id="narrationText" class="math-serif text-sm sm:text-base leading-relaxed text-[var(--foreground)] flex-1"></p>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnPrev" class="px-2.5 py-1 rounded-md text-xs font-bold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">◀ Prev</button>
+            <button id="btnNext" class="px-2.5 py-1 rounded-md text-xs font-bold bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Next ▶</button>
+          </div>
+        </div>
+
+        <!-- Per-Act Interactive Math Controls -->
+        <div id="interactiveBar" class="pt-3 border-t border-[var(--border)] flex flex-wrap items-center gap-4 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- Key Takeaways Strip -->
+    <div id="takeawayBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+  </div>
+
+<script>
+(() => {
+  // Signature 3Blue1Brown Palette (always rendered on deep chalkboard canvas for iconic contrast)
+  const C = {
+    bg: '#090d16',
+    grid: 'rgba(88, 196, 221, 0.08)',
+    blue: '#58c4dd',
+    blueSoft: 'rgba(88, 196, 221, 0.25)',
+    gold: '#f4d03f',
+    goldSoft: 'rgba(244, 208, 63, 0.22)',
+    green: '#83c167',
+    red: '#fc6255',
+    purple: '#c678dd',
+    white: '#f1f5f9',
+    muted: '#94a3b8',
+    seats: ['#f4d03f', '#58c4dd', '#83c167', '#f472b6'],
+  };
+
+  const ACTS = [
+    {
+      id: 0,
+      short: 'I. 4-Player Geometry',
+      kicker: 'ACT I • WHY MINIMAX BREAKS',
+      title: 'The 4-Player Win-Probability Tetrahedron',
+      eq: 'v₁ + v₂ + v₃ + v₄ = 1,   v ∈ Δ³ ⊂ ℝ⁴',
+      duration: 13,
+      beats: [
+        'In 2-player chess or heads-up poker, everything lives on a 1-dimensional tug-of-war: if I gain +10%, you lose −10%. One minimax saddle point rules them all.',
+        'Now add two more players at a Splendor table. Every board state is no longer a number—it is a point floating inside a 3D tetrahedron, where each corner represents a 100% win for Player 1, 2, 3, or 4.',
+        'Watch what happens when you drag the sliders below: a move that hurts Player 2 might accidentally hand the crown to Player 3 ("kingmaking"). So our solver tracks full 4-component win vectors at every node.'
+      ],
+      takeaways: [
+        ['Not Zero-Sum Per Pair', 'Blocking the leader can help seat 3 more than it helps you—every node stores [v₁, v₂, v₃, v₄].'],
+        ['No Single Minimax Value', 'In 4-player general-sum games we seek approximate Nash / Correlated equilibria rather than minimax.'],
+        ['Exact Splendor Payoffs', 'Ties split 1/k equally; in Cities mode only players who claim a City are eligible to win.'],
+      ]
+    },
+    {
+      id: 1,
+      short: 'II. Hidden Worlds',
+      kicker: 'ACT II • IMPERFECT INFORMATION',
+      title: 'Information Sets & Parallel Determinization',
+      eq: 'w ~ P(World | Iₚ)   ⇒   Zero Card-Peeking Guarantee',
+      duration: 13,
+      beats: [
+        'Splendor looks almost like open information—until someone blind-reserves the top card of Tier 3, or a crucial card flips from a shuffled deck.',
+        'All game states that look identical to Player 1 form a single Information Set I₁: public board cards are fixed, while the remaining decks and opponents’ blind reserves blur into a cloud of possibilities.',
+        'Before every single search simulation, our Rust engine runs determinize_for_player(): shuffling only the truly unknown cards into a consistent parallel universe. Hit "Sample New World" to watch it work!'
+      ],
+      takeaways: [
+        ['Strict Information Hygiene', 'Opponents’ face-up reserves stay fixed; only blind-reserved slots and deck order are resampled.'],
+        ['All 6 Decks Supported', 'Determinization handles Base T1–T3 AND Orient O1–O3 decks simultaneously without leaking cards.'],
+        ['SO-ISMCTS Availability', 'Each tree edge tracks how often a move was legal across sampled worlds so rare draws aren’t over-weighted.'],
+      ]
+    },
+    {
+      id: 2,
+      short: 'III. IS-MCTS Tree',
+      kicker: 'ACT III • MULTI-THREADED SEARCH',
+      title: 'Growing Four Futures With PUCT',
+      eq: 'a* = argmax [ Qₚ(s, a) + c · P(s, a) · √N_avail / (1 + N) ]',
+      duration: 14,
+      beats: [
+        'With 4 parallel threads on Apple Silicon, our engine launches thousands of simulated futures per second—each inside a freshly sampled world.',
+        'At each branch, the active player balances exploitation (high average win rate Qₚ) with curiosity (prior P × exploration constant c). Notice each player maximizes ONLY their own colored coordinate!',
+        'When a pulse reaches a new leaf, we evaluate the 4-player equity vector (using either our domain evaluator or trained PyTorch net plus a guided rollout) and backpropagate all 4 colors back to the root.'
+      ],
+      takeaways: [
+        ['~10 ms for 1,600 Sims', 'Zero-dependency Rust with compact structs evaluates ~150k+ states/sec across 4 cores.'],
+        ['4-Color Backprop', 'At Player 2’s depth, Player 2 picks moves maximizing blue v₂—modeling realistic 4-player replies.'],
+        ['Principal Variation', 'Following the most-visited edges traces the highest-probability sequence of future turns.'],
+      ]
+    },
+    {
+      id: 3,
+      short: 'IV. Regret & GTO',
+      kicker: 'ACT IV • 4-PLAYER DCFR / RM+',
+      title: 'Why Mixing Prevents Exploitation',
+      eq: 'R⁺(a) ← max(0, γ·R⁺(a) + u(a) − u(σ)),   σ(a) ∝ R⁺(a)',
+      duration: 15,
+      beats: [
+        'MCTS finds strong moves, but pure tree search can be overly predictable on turn 1 when taking White+Red+Black and Blue+Red+Black are within 0.2% win equity.',
+        'So we build an interactive 4-player subgame over the top candidate lines and run 400 iterations of Discounted Regret-Matching+ with Quantal Response Regularization (QRE-CFR).',
+        'Drag the "EV Edge" slider below! When two moves are nearly tied, regret-matching smoothly mixes them so opponents can’t read you—and when one move dominates by 3%+, GTO snaps to a 100% pure strike!'
+      ],
+      takeaways: [
+        ['Live ε-Nash Gap', 'Measures the max win% any player could gain by unilaterally deviating at the root.'],
+        ['Pure vs. Mixed Spots', 'Clear tactical buys/blocks converge to ~100%; tight opening gem takes blend cleanly.'],
+        ['Interactive Counterplay', 'Each root candidate is scored against equilibrium responses from the next players at the table.'],
+      ]
+    },
+    {
+      id: 4,
+      short: 'V. Exact Endgame',
+      kicker: 'ACT V • MAXⁿ PRUNING & EXPANSIONS',
+      title: 'Proving Forced Wins & Taming 4 Expansions',
+      eq: '∑ uᵢ = 1  ⇒  if uₚ(a) = 1.0, prune remaining subtrees immediately',
+      duration: 14,
+      beats: [
+        'Combine Cities, Trading Posts, The Orient, and Strongholds in one turn: buying an Orient cascade + pairing a satchel + taking a bonus gem + placing a stronghold + discarding gems would explode into ~30,000 compound actions!',
+        'Instead, our engine splits turns into exact sequential Micro-Phases—collapsing branching from 30,000 down to ~25 clean decisions per step with zero loss of rule fidelity.',
+        'And once anyone nears 15 VP or a City tile, our PIMC-Maxⁿ Endgame Solver switches on: because utilities sum to 1, the moment a move guarantees a 100% win, every other branch prunes away in crimson!'
+      ],
+      takeaways: [
+        ['30,000 → ~25 Branches', 'Micro-phase state machine handles all 4 expansions simultaneously with identical solver code.'],
+        ['Upper-Bound Pruning', 'Maxⁿ shallow pruning + Zobrist transposition tables search 70,000+ endgame nodes in <50 ms.'],
+        ['Forced Win Detection', 'Spots exact final-round wins, Cities steals, and 3/3 Strongholds Conquest double-buys.'],
+      ]
+    },
+    {
+      id: 5,
+      short: 'VI. Self-Play RL',
+      kicker: 'ACT VI • PYTORCH × RUST LOOP',
+      title: 'Teaching Neural Intuition Through Self-Play',
+      eq: 'L = CE(π_GTO, p̂) + 1.5·KL(z₄, v̂) + 0.5·SmoothL1(r_CFR, r̂)',
+      duration: 14,
+      beats: [
+        'How do we go beyond hand-crafted heuristics? By closing a self-play loop between our fast Rust engine and PyTorch running on Apple Silicon MPS.',
+        'First, Rust encodes every board into 224 seat-rotated features—so the active player always sits in Slot 0—and plays full 4-player games across every expansion, logging GTO policies, CFR regrets, and true winners.',
+        'PyTorch trains a 3-head Residual Network (Policy, 4p Value, and Deep CFR Regrets) and exports raw JSON weights straight back into Rust’s zero-FFI neural bridge—making each generation sharper than the last!'
+      ],
+      takeaways: [
+        ['Seat-Invariant 224-D Input', 'Rotating seats lets one network learn universal Splendor intuition for all 4 seats at once.'],
+        ['Three Joint Heads', 'Predicts move priors (256), 4-player win probabilities (4), and CFR regret advantages (256).'],
+        ['Zero-FFI Hot Reload', 'Exported JSON weights load directly in Rust—switch brains live inside the Studio dropdown.'],
+      ]
+    }
+  ];
+
+  // Interactive State
+  let curAct = 0;
+  let playing = false;
+  let voiceOn = false;
+  let actTime = 0;
+  let lastFrame = performance.now();
+  let lastBeatSpoken = -1;
+
+  // Interactive Params per Act
+  const params = {
+    // Act 1
+    p1Lead: 0.35,
+    p2Threat: 0.30,
+    kingmaker: 0.20,
+    // Act 2
+    worldSeed: 1,
+    worldFlash: 0,
+    // Act 3
+    cPuct: 1.45,
+    treePulses: [],
+    // Act 4
+    evGap: 0.5, // percent gap between move 1 and move 2
+    cfrHistory: [],
+    // Act 5
+    pruneStep: 0,
+    showMicroPhases: true,
+    // Act 6
+    generation: 6,
+  };
+
+  // DOM refs
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const navEl = document.getElementById('chapterNav');
+  const btnPlay = document.getElementById('btnPlay');
+  const btnVoice = document.getElementById('btnVoice');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const actKicker = document.getElementById('actKicker');
+  const actTitle = document.getElementById('actTitle');
+  const eqOverlay = document.getElementById('eqOverlay');
+  const narrationText = document.getElementById('narrationText');
+  const progressFill = document.getElementById('progressFill');
+  const interactiveBar = document.getElementById('interactiveBar');
+  const takeawayBox = document.getElementById('takeawayBox');
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(600, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(330, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function speak(text) {
+    if (!voiceOn || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.02;
+    u.pitch = 0.98;
+    window.speechSynthesis.speak(u);
+  }
+
+  // Recompute real DCFR / QRE-CFR convergence trajectory for Act IV!
+  function recomputeCFR() {
+    const gap = params.evGap / 100.0;
+    const evs = [0.28 + gap, 0.28, 0.28 - gap * 0.45 - 0.004, 0.245];
+    const reg = [0, 0, 0, 0];
+    const stratSum = [0, 0, 0, 0];
+    const hist = [];
+    const iters = 160;
+    for (let t = 1; t <= iters; t++) {
+      let pos = reg.reduce((a, b) => a + Math.max(0, b), 0);
+      const s = pos > 1e-9 ? reg.map(r => Math.max(0, r) / pos) : [0.25, 0.25, 0.25, 0.25];
+      // Add slight opponent adaptation noise early that damps with t
+      const jitter = Math.sin(t * 0.45) * 0.0045 / Math.sqrt(t);
+      const curEv = [evs[0] - jitter, evs[1] + jitter, evs[2], evs[3]];
+      const nodeVal = s.reduce((acc, p, i) => acc + p * curEv[i], 0);
+      const tPos = Math.pow(t, 1.5);
+      const disc = tPos / (tPos + 1);
+      const w = Math.pow(t / (t + 1), 2);
+      for (let i = 0; i < 4; i++) {
+        reg[i] = Math.max(0, reg[i] * disc + (curEv[i] - nodeVal));
+        stratSum[i] += w * s[i];
+      }
+      const ss = stratSum.reduce((a, b) => a + b, 0) || 1;
+      const avg = stratSum.map(v => v / ss);
+      // QRE blend matching our Rust solver (tau = 0.0055)
+      const bestEv = Math.max(...evs);
+      const qreRaw = evs.map(v => (bestEv - v <= 0.025 ? Math.exp(-(bestEv - v) / 0.0055) : 0));
+      const qreS = qreRaw.reduce((a, b) => a + b, 0) || 1;
+      const blended = avg.map((p, i) => 0.55 * p + 0.45 * (qreRaw[i] / qreS));
+      const bSum = blended.reduce((a, b) => a + b, 0) || 1;
+      const norm = blended.map(v => v / bSum);
+      const eqEv = norm.reduce((acc, p, i) => acc + p * evs[i], 0);
+      hist.push({ norm, epsGap: Math.max(0, bestEv - eqEv) });
+    }
+    params.cfrHistory = hist;
+  }
+  recomputeCFR();
+
+  function renderNav() {
+    navEl.innerHTML = '';
+    ACTS.forEach((act, idx) => {
+      const b = document.createElement('button');
+      const active = idx === curAct;
+      b.className = `px-3 py-1.5 rounded-full font-semibold transition cursor-pointer border ${
+        active
+          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+      }`;
+      b.textContent = act.short;
+      b.onclick = () => selectAct(idx, true);
+      navEl.appendChild(b);
+    });
+  }
+
+  function renderControlsForAct() {
+    interactiveBar.innerHTML = '';
+    if (curAct === 0) {
+      interactiveBar.innerHTML = `
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+          <span class="text-[#f4d03f] font-bold">P1 Strength</span>
+          <input id="sP1" type="range" min="10" max="80" value="${Math.round(params.p1Lead*100)}" class="accent-[#f4d03f]" />
+        </label>
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+          <span class="text-[#58c4dd] font-bold">P2 Threat</span>
+          <input id="sP2" type="range" min="10" max="80" value="${Math.round(params.p2Threat*100)}" class="accent-[#58c4dd]" />
+        </label>
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+          <span class="text-[#83c167] font-bold">P3 Sneak-Win</span>
+          <input id="sP3" type="range" min="5" max="70" value="${Math.round(params.kingmaker*100)}" class="accent-[#83c167]" />
+        </label>`;
+      document.getElementById('sP1').oninput = e => params.p1Lead = e.target.value / 100;
+      document.getElementById('sP2').oninput = e => params.p2Threat = e.target.value / 100;
+      document.getElementById('sP3').oninput = e => params.kingmaker = e.target.value / 100;
+    } else if (curAct === 1) {
+      interactiveBar.innerHTML = `
+        <button id="btnSampleWorld" class="px-3 py-1 rounded-md font-bold bg-[#58c4dd] text-[#090d16] cursor-pointer">
+          🎲 Sample New Determinized World (w_${params.worldSeed})
+        </button>
+        <span class="text-[var(--muted-foreground)]">Public board cards stay locked; only opponents’ blind reserves & shuffled decks re-draw.</span>`;
+      document.getElementById('btnSampleWorld').onclick = () => {
+        params.worldSeed++;
+        params.worldFlash = 1.0;
+        renderControlsForAct();
+      };
+    } else if (curAct === 2) {
+      interactiveBar.innerHTML = `
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+          <span>Exploration constant <span class="math-eq text-[var(--foreground)]">c_puct</span>:</span>
+          <input id="sPuct" type="range" min="30" max="300" value="${Math.round(params.cPuct*100)}" class="accent-[#58c4dd]" />
+          <span id="vPuct" class="font-mono font-bold text-[var(--foreground)]">${params.cPuct.toFixed(2)}</span>
+        </label>
+        <span class="text-[var(--muted-foreground)]">Low c = narrow greedy exploitation • High c = wide exploration across alternatives</span>`;
+      document.getElementById('sPuct').oninput = e => {
+        params.cPuct = e.target.value / 100;
+        document.getElementById('vPuct').textContent = params.cPuct.toFixed(2);
+      };
+    } else if (curAct === 3) {
+      interactiveBar.innerHTML = `
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+          <span>EV Edge (#1 vs #2 move):</span>
+          <input id="sGap" type="range" min="0" max="45" value="${Math.round(params.evGap*10)}" class="accent-[#f4d03f]" />
+          <span id="vGap" class="font-mono font-bold text-[#f4d03f]">+${params.evGap.toFixed(1)}% EV</span>
+        </label>
+        <span class="text-[var(--muted-foreground)]">Slide near 0% to see mixed GTO frequencies; slide above 2.5% to watch GTO snap to 100% pure!</span>`;
+      document.getElementById('sGap').oninput = e => {
+        params.evGap = e.target.value / 10;
+        document.getElementById('vGap').textContent = `+${params.evGap.toFixed(1)}% EV`;
+        recomputeCFR();
+      };
+    } else if (curAct === 4) {
+      interactiveBar.innerHTML = `
+        <button id="btnToggleEndgame" class="px-3 py-1 rounded-md font-bold bg-[#f4d03f] text-[#090d16] cursor-pointer">
+          Switch View: ${params.showMicroPhases ? 'Micro-Phase Tree → Exact Maxⁿ Pruning' : 'Exact Maxⁿ Pruning → Micro-Phase Tree'}
+        </button>
+        <span class="text-[var(--muted-foreground)]">Inspect both how we tame 4 expansions AND how shallow pruning proves Forced Wins in <50 ms.</span>`;
+      document.getElementById('btnToggleEndgame').onclick = () => {
+        params.showMicroPhases = !params.showMicroPhases;
+        renderControlsForAct();
+      };
+    } else if (curAct === 5) {
+      interactiveBar.innerHTML = `
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+          <span>Self-Play Generation:</span>
+          <input id="sGen" type="range" min="1" max="20" value="${params.generation}" class="accent-[#83c167]" />
+          <span id="vGen" class="font-mono font-bold text-[#83c167]">Gen ${params.generation}</span>
+        </label>
+        <span class="text-[var(--muted-foreground)]">Drag forward to watch policy/value losses fall and neural arena win rate climb over 4p parity (25%).</span>`;
+      document.getElementById('sGen').oninput = e => {
+        params.generation = Number(e.target.value);
+        document.getElementById('vGen').textContent = `Gen ${params.generation}`;
+      };
+    }
+  }
+
+  function renderTakeaways() {
+    const act = ACTS[curAct];
+    takeawayBox.innerHTML = act.takeaways.map(([title, desc]) => `
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+        <div class="font-bold text-[var(--foreground)] mb-1">${title}</div>
+        <div class="text-[var(--muted-foreground)] leading-relaxed">${desc}</div>
+      </div>
+    `).join('');
+  }
+
+  function selectAct(idx, resetTime = true) {
+    curAct = (idx + ACTS.length) % ACTS.length;
+    if (resetTime) actTime = 0;
+    lastBeatSpoken = -1;
+    const act = ACTS[curAct];
+    actKicker.textContent = act.kicker;
+    actTitle.textContent = act.title;
+    eqOverlay.textContent = act.eq;
+    renderNav();
+    renderControlsForAct();
+    renderTakeaways();
+    updateNarration();
+  }
+
+  function updateNarration() {
+    const act = ACTS[curAct];
+    const frac = Math.min(0.999, actTime / act.duration);
+    const beatIdx = Math.min(act.beats.length - 1, Math.floor(frac * act.beats.length));
+    narrationText.textContent = act.beats[beatIdx];
+    const totalPct = ((curAct + frac) / ACTS.length) * 100;
+    progressFill.style.width = `${totalPct.toFixed(1)}%`;
+    if (beatIdx !== lastBeatSpoken) {
+      lastBeatSpoken = beatIdx;
+      if (playing) speak(act.beats[beatIdx]);
+    }
+  }
+
+  btnPlay.onclick = () => {
+    playing = !playing;
+    btnPlay.textContent = playing ? '⏸ Pause' : '▶ Play Episode';
+    if (playing) {
+      lastBeatSpoken = -1;
+      updateNarration();
+    } else if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  btnVoice.onclick = () => {
+    voiceOn = !voiceOn;
+    btnVoice.textContent = voiceOn ? '🔊 Voice On' : '🔇 Voice Off';
+    if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    else if (voiceOn) {
+      const act = ACTS[curAct];
+      const beatIdx = Math.min(act.beats.length - 1, Math.floor((actTime / act.duration) * act.beats.length));
+      speak(act.beats[beatIdx]);
+    }
+  };
+
+  btnPrev.onclick = () => selectAct(curAct - 1, true);
+  btnNext.onclick = () => selectAct(curAct + 1, true);
+
+  // ==================== 3B1B DRAWING HELPERS ====================
+  function drawGrid(w, h) {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 1;
+    const step = 36;
+    for (let x = 0; x < w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+  }
+
+  function glowCircle(x, y, r, color, alpha = 0.35) {
+    const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 2.4);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawRoundedRect(x, y, w, h, r, fill, stroke) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+
+  // ==================== ACT I: 3D ROTATING 4-PLAYER SIMPLEX ====================
+  function drawAct1(w, h, t) {
+    // Left side: 2-Player Zero-Sum Line (fades gently as contrast)
+    const lx = w * 0.17, ly = h * 0.54;
+    ctx.save();
+    ctx.strokeStyle = C.muted;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lx - 75, ly); ctx.lineTo(lx + 75, ly); ctx.stroke();
+    const p2tug = 0.5 + 0.3 * Math.sin(t * 1.4);
+    glowCircle(lx - 75 + p2tug * 150, ly, 7, C.blue, 0.5);
+    ctx.fillStyle = C.muted;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('2-Player Zero-Sum', lx, ly - 32);
+    ctx.font = '11px Georgia, serif';
+    ctx.fillText('1D Tug-of-War (Minimax)', lx, ly + 28);
+    ctx.fillStyle = C.gold; ctx.fillText('P1', lx - 86, ly + 4);
+    ctx.fillStyle = C.blue; ctx.fillText('P2', lx + 86, ly + 4);
+
+    // Transition arrow
+    ctx.strokeStyle = C.blue;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(w * 0.30, ly); ctx.lineTo(w * 0.36, ly); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w * 0.35, ly - 5); ctx.lineTo(w * 0.365, ly); ctx.lineTo(w * 0.35, ly + 5); ctx.stroke();
+    ctx.restore();
+
+    // Center-right: Rotating 3D Tetrahedron (Δ³ Simplex!)
+    const cx = w * 0.57, cy = h * 0.54, scale = Math.min(w, h) * 0.31;
+    const angY = t * 0.42;
+    const angX = 0.36 + 0.08 * Math.sin(t * 0.5);
+
+    const rawV = [
+      [0, -1.0, 0],                           // P1 top
+      [-0.94, 0.45, 0.54],                    // P2 front-left
+      [0.94, 0.45, 0.54],                     // P3 front-right
+      [0, 0.45, -1.05],                       // P4 back
+    ];
+    const proj = rawV.map(([x, y, z]) => {
+      const x1 = x * Math.cos(angY) - z * Math.sin(angY);
+      const z1 = x * Math.sin(angY) + z * Math.cos(angY);
+      const y2 = y * Math.cos(angX) - z1 * Math.sin(angX);
+      const z2 = y * Math.sin(angX) + z1 * Math.cos(angX);
+      const persp = 3.2 / (3.2 - z2 * 0.55);
+      return [cx + x1 * scale * persp, cy + y2 * scale * persp, z2];
+    });
+
+    // Tetrahedron translucent faces
+    const edges = [[0,1],[0,2],[0,3],[1,2],[2,3],[3,1]];
+    ctx.strokeStyle = 'rgba(88, 196, 221, 0.42)';
+    ctx.lineWidth = 1.6;
+    edges.forEach(([i, j]) => {
+      ctx.beginPath();
+      ctx.moveTo(proj[i][0], proj[i][1]);
+      ctx.lineTo(proj[j][0], proj[j][1]);
+      ctx.stroke();
+    });
+
+    // Compute normalized 4-player equity vector from sliders
+    const w1 = params.p1Lead;
+    const w2 = params.p2Threat;
+    const w3 = params.kingmaker;
+    const w4 = Math.max(0.08, 1.05 - (w1 + w2 + w3) * 0.72);
+    const sum = w1 + w2 + w3 + w4;
+    const eq = [w1/sum, w2/sum, w3/sum, w4/sum];
+
+    // Barycentric point inside tetrahedron!
+    let px = 0, py = 0;
+    for (let i = 0; i < 4; i++) { px += eq[i] * proj[i][0]; py += eq[i] * proj[i][1]; }
+
+    // Draw lines from barycentric state point to each player vertex
+    for (let i = 0; i < 4; i++) {
+      ctx.strokeStyle = C.seats[i];
+      ctx.globalAlpha = 0.25 + eq[i] * 0.75;
+      ctx.lineWidth = 1 + eq[i] * 3;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(proj[i][0], proj[i][1]); ctx.stroke();
+      ctx.globalAlpha = 1;
+      glowCircle(proj[i][0], proj[i][1], 6, C.seats[i], 0.4);
+      ctx.fillStyle = C.seats[i];
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      const offY = i === 0 ? -15 : 18;
+      ctx.fillText(`P${i+1} (${(eq[i]*100).toFixed(0)}%)`, proj[i][0], proj[i][1] + offY);
+    }
+
+    // State vector point
+    glowCircle(px, py, 8, '#ffffff', 0.75);
+
+    // Right readout: live 4p Equity Vector column
+    const rx = w * 0.80, ry = h * 0.30;
+    drawRoundedRect(rx - 10, ry - 16, w * 0.18, 152, 10, 'rgba(15, 23, 42, 0.85)', 'rgba(88,196,221,0.35)');
+    ctx.fillStyle = C.white;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('State Vector v', rx, ry);
+    eq.forEach((v, i) => {
+      const y = ry + 26 + i * 28;
+      ctx.fillStyle = C.seats[i];
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`P${i+1}`, rx, y);
+      const bw = (w * 0.14 - 36);
+      drawRoundedRect(rx + 26, y - 10, bw, 12, 4, 'rgba(255,255,255,0.08)');
+      drawRoundedRect(rx + 26, y - 10, bw * v, 12, 4, C.seats[i]);
+      ctx.fillStyle = C.white;
+      ctx.font = '11px monospace';
+      ctx.fillText(`${(v*100).toFixed(0)}%`, rx + 30 + bw * Math.min(v, 0.55), y);
+    });
+  }
+
+  // ==================== ACT II: INFORMATION SETS & DETERMINIZATION ====================
+  function drawAct2(w, h, t) {
+    params.worldFlash = Math.max(0, params.worldFlash - 0.03);
+    const seed = params.worldSeed;
+
+    // Left: Public Board (Pinned & Known to All)
+    const bx = w * 0.07, by = h * 0.27;
+    drawRoundedRect(bx, by, w * 0.29, h * 0.48, 12, 'rgba(20, 30, 50, 0.8)', C.green);
+    ctx.fillStyle = C.green;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('PUBLIC INFORMATION (FIXED)', bx + 12, by + 22);
+    const colors = ['#f1f5f9', '#3b82f6', '#22c55e', '#ef4444'];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        const cx = bx + 14 + c * ((w * 0.29 - 36) / 4);
+        const cy = by + 36 + r * ((h * 0.48 - 52) / 3);
+        drawRoundedRect(cx, cy, (w * 0.29 - 56) / 4, (h * 0.48 - 72) / 3, 5, 'rgba(255,255,255,0.09)', colors[(r+c)%4]);
+      }
+    }
+
+    // Center: Glowing Information Set Cloud I_p (Hidden Cards)
+    const ix = w * 0.49, iy = h * 0.51;
+    ctx.save();
+    const pulse = 1 + 0.04 * Math.sin(t * 2.5);
+    ctx.strokeStyle = C.blue;
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(ix, iy, w * 0.11 * pulse, h * 0.25 * pulse, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(88, 196, 221, 0.10)';
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = C.blue;
+    ctx.font = 'bold 13px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Info Set  I₁', ix, iy - h * 0.15);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = C.white;
+    ctx.fillText('Unknown Decks', ix, iy - 16);
+    ctx.fillText('+ Opponents’', ix, iy + 2);
+    ctx.fillText('Blind Reserves 🔒', ix, iy + 20);
+    ctx.restore();
+
+    // Right: 3 Sampled Parallel Worlds (Determinizations w_1, w_2, w_3)
+    const wx = w * 0.67;
+    const deckLabels = ['T3: 5VP', 'T3: 4VP', 'T2: 3VP', 'O2: 2x', 'T3: 3VP', 'O3: Free'];
+    for (let k = 0; k < 3; k++) {
+      const wy = h * 0.22 + k * (h * 0.205);
+      const ww = w * 0.27, wh = h * 0.17;
+      // Curved arrow from Info Set to World k
+      ctx.strokeStyle = k === 0 ? C.gold : C.blue;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(ix + w * 0.11, iy);
+      ctx.quadraticCurveTo(ix + w * 0.15, wy + wh / 2, wx - 4, wy + wh / 2);
+      ctx.stroke();
+
+      const flashBg = params.worldFlash > 0 ? `rgba(244, 208, 63, ${0.15 + params.worldFlash * 0.25})` : 'rgba(15, 23, 42, 0.88)';
+      drawRoundedRect(wx, wy, ww, wh, 9, flashBg, k === 0 ? C.gold : C.blue);
+      ctx.fillStyle = k === 0 ? C.gold : C.blue;
+      ctx.font = 'bold 11.5px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`World w_${seed + k}`, wx + 10, wy + 18);
+
+      // Show shuffled blind reserve + top deck cards unique to this determinization
+      const c1 = deckLabels[(seed * 3 + k * 2) % deckLabels.length];
+      const c2 = deckLabels[(seed * 5 + k + 1) % deckLabels.length];
+      ctx.fillStyle = C.white;
+      ctx.font = '11px sans-serif';
+      ctx.fillText(`P2 Blind: [${c1}]   Top Deck: [${c2}]`, wx + 10, wy + wh - 14);
+    }
+  }
+
+  // ==================== ACT III: 4-COLOR SO-ISMCTS TREE ====================
+  function drawAct3(w, h, t) {
+    const root = { x: w * 0.50, y: h * 0.24 };
+    const cp = params.cPuct;
+
+    // 4 root moves with different Q values; high c_puct spreads visits wider!
+    const qBase = [0.42, 0.34, 0.25, 0.19];
+    const spread = Math.min(1, cp / 2.2);
+    const weights = qBase.map(q => Math.pow(q, 3.2 - spread * 2.0));
+    const wSum = weights.reduce((a, b) => a + b, 0);
+    const visits = weights.map(v => v / wSum);
+
+    const children = [0, 1, 2, 3].map(i => ({
+      x: w * (0.18 + i * 0.213),
+      y: h * 0.51,
+      v: visits[i],
+      q: qBase[i],
+      label: ['Buy T2-3', 'Take W+R+K', 'Reserve T3', 'Take 2 Red'][i]
+    }));
+
+    // Draw edges & grandchildren (Player 2 responses!)
+    children.forEach((ch, ci) => {
+      const lw = 1.5 + ch.v * 10;
+      ctx.strokeStyle = ci === 0 ? C.gold : C.blue;
+      ctx.globalAlpha = 0.3 + ch.v * 0.7;
+      ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(ch.x, ch.y); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Animated simulation pulse shooting down & backpropagating 4 colors up!
+      const phase = ((t * 0.85 + ci * 0.27) % 1);
+      const down = phase < 0.5;
+      const u = down ? phase * 2 : (1 - phase) * 2;
+      const px = root.x + (ch.x - root.x) * u;
+      const py = root.y + (ch.y - root.y) * u;
+      glowCircle(px, py, down ? 4.5 : 5.5, down ? C.white : C.seats[ci % 4], 0.8);
+
+      // 2 sub-branches (Player 2's turn: maximizes Blue v2!)
+      for (let g = 0; g < 2; g++) {
+        const gx = ch.x + (g === 0 ? -36 : 36);
+        const gy = h * 0.75;
+        ctx.strokeStyle = 'rgba(88, 196, 221, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(ch.x, ch.y); ctx.lineTo(gx, gy); ctx.stroke();
+
+        // Leaf 4-color mini equity bar
+        const bw = 44;
+        let ox = gx - bw / 2;
+        const leafEq = [ch.q, 0.31 - g * 0.06, 0.22, Math.max(0.05, 1 - ch.q - (0.31 - g * 0.06) - 0.22)];
+        leafEq.forEach((val, pi) => {
+          ctx.fillStyle = C.seats[pi];
+          ctx.fillRect(ox, gy - 4, bw * val, 8);
+          ox += bw * val;
+        });
+      }
+
+      // Child Node (Player 2 decision)
+      glowCircle(ch.x, ch.y, 12 + ch.v * 8, C.seats[1], 0.32);
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath(); ctx.arc(ch.x, ch.y, 9 + ch.v * 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = C.seats[1]; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = C.white;
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ch.label, ch.x, ch.y - 22);
+      ctx.fillStyle = C.gold;
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(`${Math.round(ch.v * 1600)} sims`, ch.x, ch.y + 4);
+    });
+
+    // Root Node (Player 1 decision)
+    glowCircle(root.x, root.y, 18, C.seats[0], 0.5);
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath(); ctx.arc(root.x, root.y, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.seats[0]; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = C.seats[0];
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('P1', root.x, root.y + 4);
+
+    // Legend
+    ctx.fillStyle = C.muted;
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('● White pulse = PUCT Selection   ● Colored pulse = 4p Value Backprop', 18, h - 46);
+  }
+
+  // ==================== ACT IV: LIVE 4P DCFR / REGRET-MATCHING+ ====================
+  function drawAct4(w, h, t) {
+    const hist = params.cfrHistory;
+    if (!hist.length) return;
+    const animIdx = Math.min(hist.length - 1, Math.floor(((t * 22) % (hist.length + 40))));
+    const cur = hist[animIdx];
+
+    // Left Plot: Strategy Convergence Curves over DCFR Iterations
+    const px = w * 0.08, py = h * 0.25, pw = w * 0.52, ph = h * 0.53;
+    drawRoundedRect(px, py, pw, ph, 10, 'rgba(15, 23, 42, 0.78)', 'rgba(88, 196, 221, 0.3)');
+    ctx.fillStyle = C.white;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`GTO Mixed Strategy σ̄(t)  —  Iter ${animIdx + 1}/${hist.length}`, px + 12, py + 20);
+
+    const moveColors = [C.gold, C.blue, C.green, C.red];
+    const moveNames = ['Best Move (#1)', 'Close Alt (#2)', '3rd Line (#3)', 'Weak Move (#4)'];
+
+    // Draw 4 curves
+    for (let m = 0; m < 4; m++) {
+      ctx.strokeStyle = moveColors[m];
+      ctx.lineWidth = m === 0 ? 3 : 2;
+      ctx.beginPath();
+      for (let i = 0; i <= animIdx; i++) {
+        const x = px + 14 + (i / (hist.length - 1)) * (pw - 28);
+        const y = py + ph - 18 - hist[i].norm[m] * (ph - 48);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // Right Panel: Converged GTO Frequency Bars + Epsilon-Nash Exploitability Meter
+    const rx = w * 0.64, ry = h * 0.25, rw = w * 0.30, rh = h * 0.53;
+    drawRoundedRect(rx, ry, rw, rh, 10, 'rgba(15, 23, 42, 0.85)', 'rgba(244, 208, 63, 0.4)');
+    ctx.fillStyle = C.gold;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('Equilibrium Frequencies', rx + 12, ry + 22);
+
+    cur.norm.forEach((freq, i) => {
+      const y = ry + 48 + i * 32;
+      ctx.fillStyle = moveColors[i];
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(moveNames[i], rx + 12, y - 6);
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`${(freq * 100).toFixed(1)}%`, rx + rw - 12, y - 6);
+      ctx.textAlign = 'left';
+      drawRoundedRect(rx + 12, y, rw - 24, 10, 4, 'rgba(255,255,255,0.08)');
+      drawRoundedRect(rx + 12, y, (rw - 24) * freq, 10, 4, moveColors[i]);
+    });
+
+    // Epsilon-Nash Gap readout
+    ctx.fillStyle = C.green;
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(`ε-Nash Gap: ${(cur.epsGap * 100).toFixed(3)}%`, rx + 12, ry + rh - 14);
+  }
+
+  // ==================== ACT V: MICRO-PHASES & EXACT MAX^N PRUNING ====================
+  function drawAct5(w, h, t) {
+    if (params.showMicroPhases) {
+      // Visual Comparison: Naive Combinatorial Explosion vs Micro-Phase Chain
+      const lx = w * 0.06, ly = h * 0.26, lw = w * 0.34, lh = h * 0.50;
+      drawRoundedRect(lx, ly, lw, lh, 10, 'rgba(252, 98, 85, 0.08)', C.red);
+      ctx.fillStyle = C.red;
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Naive All-In-One Action Space', lx + lw / 2, ly + 22);
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.fillText('~30,000', lx + lw / 2, ly + lh * 0.45);
+      ctx.font = '11.5px sans-serif';
+      ctx.fillStyle = C.muted;
+      ctx.fillText('18 buys × 6 cascades × 5 satchels', lx + lw / 2, ly + lh * 0.62);
+      ctx.fillText('× 5 bonus gems × 18 strongholds', lx + lw / 2, ly + lh * 0.74);
+      ctx.fillStyle = C.red;
+      ctx.fillText('✗ Tree Search Dies Immediately', lx + lw / 2, ly + lh - 16);
+
+      // Right: Clean Sequential Micro-Phases
+      const rx = w * 0.44, rw = w * 0.50;
+      drawRoundedRect(rx, ly, rw, lh, 10, 'rgba(131, 193, 103, 0.08)', C.green);
+      ctx.fillStyle = C.green;
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('Our Exact Micro-Phase State Machine (~25 branches/step)', rx + rw / 2, ly + 22);
+
+      const phases = ['Main Buy', 'Orient\nSatchel', 'Free\nCascade', 'TP Bonus\nGem', 'Stronghold\nTower', '3/3\nConquest'];
+      const activeIdx = Math.floor(t * 1.4) % phases.length;
+      const stepW = (rw - 36) / phases.length;
+      phases.forEach((lbl, i) => {
+        const bx = rx + 18 + i * stepW;
+        const by = ly + lh * 0.36;
+        const active = i === activeIdx;
+        drawRoundedRect(bx, by, stepW - 10, 56, 7, active ? 'rgba(244,208,63,0.22)' : 'rgba(15,23,42,0.85)', active ? C.gold : C.blue);
+        ctx.fillStyle = active ? C.gold : C.white;
+        ctx.font = 'bold 10.5px sans-serif';
+        const lines = lbl.split('\n');
+        lines.forEach((ln, li) => ctx.fillText(ln, bx + (stepW - 10) / 2, by + 24 + li * 14));
+        if (i < phases.length - 1) {
+          ctx.strokeStyle = C.blue; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(bx + stepW - 10, by + 28); ctx.lineTo(bx + stepW, by + 28); ctx.stroke();
+        }
+      });
+      ctx.fillStyle = C.green;
+      ctx.font = '11.5px sans-serif';
+      ctx.fillText('✓ 100% Exact Rules Across All 4 Expansions Simultaneously', rx + rw / 2, ly + lh - 16);
+    } else {
+      // Exact Max^n Shallow Upper-Bound Pruning Animation!
+      const rx = w * 0.50, ry = h * 0.25;
+      const prunePhase = (t * 0.55) % 1;
+      const foundWin = prunePhase > 0.35;
+
+      const branches = [
+        { x: w * 0.22, label: 'Buy T3-1 (15 VP)', val: '1.00 WIN!', win: true },
+        { x: w * 0.42, label: 'Buy T2-4 (14 VP)', val: 'PRUNED ✂', pruned: true },
+        { x: w * 0.62, label: 'Reserve T3-2', val: 'PRUNED ✂', pruned: true },
+        { x: w * 0.80, label: 'Take Gems', val: 'PRUNED ✂', pruned: true },
+      ];
+
+      branches.forEach((b, i) => {
+        const isPruned = foundWin && b.pruned;
+        ctx.strokeStyle = b.win ? C.green : isPruned ? 'rgba(252,98,85,0.45)' : C.blue;
+        ctx.lineWidth = b.win ? 4 : 2;
+        if (isPruned) ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(b.x, h * 0.56); ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawRoundedRect(b.x - 62, h * 0.56, 124, 52, 8,
+          b.win && foundWin ? 'rgba(131,193,103,0.22)' : isPruned ? 'rgba(252,98,85,0.12)' : 'rgba(15,23,42,0.85)',
+          b.win ? C.green : isPruned ? C.red : C.blue);
+        ctx.fillStyle = C.white;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, b.x, h * 0.56 + 20);
+        ctx.fillStyle = b.win ? C.green : isPruned ? C.red : C.muted;
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText(foundWin ? b.val : 'searching…', b.x, h * 0.56 + 40);
+      });
+
+      glowCircle(rx, ry, 16, C.gold, 0.55);
+      ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(rx, ry, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.gold; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('MAXⁿ', rx, ry + 4);
+    }
+  }
+
+  // ==================== ACT VI: PYTORCH × RUST SELF-PLAY LOOP ====================
+  function drawAct6(w, h, t) {
+    const gen = params.generation;
+
+    // Neural Network Architecture Pipeline (Left -> Center)
+    const layers = [
+      { x: w * 0.11, name: '224 Board\nFeatures', sub: 'Seat-Rotated', col: C.blue, nodes: 6 },
+      { x: w * 0.27, name: 'ResBlock 1\n(256)', sub: 'ReLU + Skip', col: C.purple, nodes: 7 },
+      { x: w * 0.43, name: 'ResBlock 2\n(256)', sub: 'ReLU + Skip', col: C.purple, nodes: 7 },
+    ];
+    const heads = [
+      { x: w * 0.61, y: h * 0.31, name: 'Policy Head (256)', col: C.gold },
+      { x: w * 0.61, y: h * 0.50, name: '4p Value Head [P1..P4]', col: C.green },
+      { x: w * 0.61, y: h * 0.69, name: 'Deep CFR Regrets (256)', col: C.red },
+    ];
+
+    // Connect layers with animated signal pulses
+    for (let l = 0; l < layers.length - 1; l++) {
+      const a = layers[l], b = layers[l + 1];
+      for (let i = 0; i < a.nodes; i++) {
+        const ay = h * 0.29 + (i / (a.nodes - 1)) * h * 0.42;
+        for (let j = 0; j < b.nodes; j++) {
+          const by = h * 0.29 + (j / (b.nodes - 1)) * h * 0.42;
+          ctx.strokeStyle = 'rgba(198, 120, 221, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(a.x, ay); ctx.lineTo(b.x, by); ctx.stroke();
+        }
+      }
+    }
+    // Connect last layer to 3 heads
+    const lastL = layers[layers.length - 1];
+    heads.forEach((hd, hi) => {
+      for (let i = 0; i < lastL.nodes; i++) {
+        const ay = h * 0.29 + (i / (lastL.nodes - 1)) * h * 0.42;
+        ctx.strokeStyle = hd.col; ctx.globalAlpha = 0.22;
+        ctx.beginPath(); ctx.moveTo(lastL.x, ay); ctx.lineTo(hd.x - 68, hd.y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      // Pulse packet
+      const u = (t * 0.9 + hi * 0.33) % 1;
+      glowCircle(lastL.x + (hd.x - 68 - lastL.x) * u, h * 0.50 + (hd.y - h * 0.50) * u, 4, hd.col, 0.85);
+      drawRoundedRect(hd.x - 68, hd.y - 16, 146, 32, 7, 'rgba(15,23,42,0.9)', hd.col);
+      ctx.fillStyle = hd.col; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(hd.name, hd.x + 5, hd.y + 4);
+    });
+
+    // Draw nodes
+    layers.forEach(L => {
+      for (let i = 0; i < L.nodes; i++) {
+        const y = h * 0.29 + (i / (L.nodes - 1)) * h * 0.42;
+        glowCircle(L.x, y, 5, L.col, 0.35);
+      }
+      ctx.fillStyle = C.white; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      L.name.split('\n').forEach((ln, li) => ctx.fillText(ln, L.x, h * 0.77 + li * 13));
+    });
+
+    // Right: Training Progress Curve (Arena Win Rate vs 25% 4p Parity)
+    const gx = w * 0.74, gy = h * 0.25, gw = w * 0.22, gh = h * 0.52;
+    drawRoundedRect(gx, gy, gw, gh, 10, 'rgba(15,23,42,0.88)', C.green);
+    ctx.fillStyle = C.green; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`Self-Play Gen ${gen}`, gx + 10, gy + 20);
+
+    // 25% parity line
+    const yParity = gy + gh - 24 - 0.25 * (gh - 52);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(gx + 10, yParity); ctx.lineTo(gx + gw - 10, yParity); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = C.muted; ctx.font = '9.5px monospace';
+    ctx.fillText('25% parity', gx + 12, yParity - 4);
+
+    // Rising strength curve up to `gen`
+    ctx.strokeStyle = C.green; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    let curWin = 25;
+    for (let g = 1; g <= gen; g++) {
+      const win = 0.25 + 0.58 * (1 - Math.exp(-g * 0.16));
+      curWin = win * 100;
+      const x = gx + 12 + ((g - 1) / 19) * (gw - 24);
+      const y = gy + gh - 24 - win * (gh - 52);
+      if (g === 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = C.gold; ctx.font = 'bold 12px monospace';
+    ctx.fillText(`Est. Win: ${curWin.toFixed(1)}%`, gx + 10, gy + gh - 8);
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    if (playing) {
+      actTime += dt;
+      if (actTime >= ACTS[curAct].duration) {
+        if (curAct < ACTS.length - 1) selectAct(curAct + 1, true);
+        else { playing = false; btnPlay.textContent = '▶ Replay Episode'; actTime = ACTS[curAct].duration; }
+      }
+      updateNarration();
+    }
+
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const t = now / 1000;
+    drawGrid(w, h);
+    if (curAct === 0) drawAct1(w, h, t);
+    else if (curAct === 1) drawAct2(w, h, t);
+    else if (curAct === 2) drawAct3(w, h, t);
+    else if (curAct === 3) drawAct4(w, h, t);
+    else if (curAct === 4) drawAct5(w, h, t);
+    else drawAct6(w, h, t);
+
+    requestAnimationFrame(frame);
+  }
+
+  selectAct(0, true);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

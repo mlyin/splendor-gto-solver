@@ -1,0 +1,22 @@
+[package]
+name = "splendor-engine"
+version = "0.1.0"
+edition = "2021"
+description = "4-Player Splendor + Cities of Splendor GTO Solver Engine"
+
+[lib]
+name = "splendor_engine"
+path = "src/lib.rs"
+
+[[bin]]
+name = "splendor-server"
+path = "src/bin/splendor_server.rs"
+
+[[bin]]
+name = "splendor-cli"
+path = "src/bin/splendor_cli.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
