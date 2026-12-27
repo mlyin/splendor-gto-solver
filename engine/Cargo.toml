@@ -16,6 +16,10 @@ path = "src/bin/splendor_server.rs"
 name = "splendor-cli"
 path = "src/bin/splendor_cli.rs"
 
+[[bin]]
+name = "splendor-100k"
+path = "src/bin/splendor_100k.rs"
+
 [profile.release]
 opt-level = 3
 lto = true
