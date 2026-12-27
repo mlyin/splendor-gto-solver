@@ -190,8 +190,8 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
         if let Some(cid) = state.board[slot].card_id {
             let card = card_by_id(cid);
             let tier_w = match card.tier {
-                1 => 1.45,
-                2 => 1.05,
+                0 => 1.45,
+                1 => 1.05,
                 _ => 0.45,
             };
             let b_align = card
@@ -199,7 +199,7 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
                 .map(|bc| 0.85 + 0.25 * (color_demand[bc as usize] - 1.0))
                 .unwrap_or(1.0);
             let tot_cost: u8 = card.cost.iter().sum();
-            let cheap_mult = if card.tier == 1 && tot_cost <= 4 { 1.35 } else { 1.0 };
+            let cheap_mult = if card.tier == 0 && tot_cost <= 4 { 1.35 } else { 1.0 };
             for c in 0..NUM_COLORS {
                 if card.cost[c] > 0 {
                     raw_cost_demand[c] += (card.cost[c] as f64) * tier_w * b_align * cheap_mult;
