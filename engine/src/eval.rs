@@ -167,7 +167,7 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
     let mut scores = [0.0f64; NUM_PLAYERS];
     let game_progress = (state.round as f64 / 22.0).clamp(0.0, 1.0);
 
-    // Precompute gem color demand across Nobles, Cities, and Tier 2/3 cards on board
+    // Precompute gem color demand across Nobles, Cities, and Tier 1/2/3 cards on board
     let mut color_demand = [1.0f64; NUM_COLORS];
     for &nid in &state.nobles {
         let n = noble_by_id(nid);
@@ -185,13 +185,37 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
             }
         }
     }
-    for slot in 6..TOTAL_BOARD_SLOTS {
+    let mut raw_cost_demand = [0.2f64; NUM_COLORS];
+    for slot in 0..TOTAL_BOARD_SLOTS {
         if let Some(cid) = state.board[slot].card_id {
             let card = card_by_id(cid);
+            let tier_w = match card.tier {
+                1 => 1.45,
+                2 => 1.05,
+                _ => 0.45,
+            };
+            let b_align = card
+                .bonus_color
+                .map(|bc| 0.85 + 0.25 * (color_demand[bc as usize] - 1.0))
+                .unwrap_or(1.0);
+            let tot_cost: u8 = card.cost.iter().sum();
+            let cheap_mult = if card.tier == 1 && tot_cost <= 4 { 1.35 } else { 1.0 };
             for c in 0..NUM_COLORS {
-                color_demand[c] += (card.cost[c] as f64) * 0.04;
+                if card.cost[c] > 0 {
+                    raw_cost_demand[c] += (card.cost[c] as f64) * tier_w * b_align * cheap_mult;
+                    if slot >= 6 {
+                        color_demand[c] += (card.cost[c] as f64) * 0.04;
+                    }
+                }
             }
         }
+    }
+    let avg_cost_d = (raw_cost_demand.iter().sum::<f64>() / 5.0).max(1e-6);
+    let mut gem_color_mult = [1.0f64; NUM_COLORS];
+    for c in 0..NUM_COLORS {
+        // Gentle board-demand multiplier in [0.78, 1.24]: strongly distinguishes Turn-1 colors
+        // without ever inflating gem holdings past permanent bonus card value!
+        gem_color_mult[c] = (raw_cost_demand[c] / avg_cost_d).clamp(0.78, 1.24);
     }
 
     for p in 0..NUM_PLAYERS {
@@ -248,13 +272,21 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
             s += eff_b * engine_weight * (0.85 + 0.12 * color_demand[c].min(3.0));
         }
 
-        // 3. Token Liquidity (temporary working capital — strictly lower per-token weight than permanent bonuses!)
+        // 3. Color-Aware Token Liquidity (strictly below permanent bonuses so buying ALWAYS dominates hoarding!)
         let gem_sum = pl.gems.iter().sum::<u8>() as f64;
-        // Diminishing returns near the 10-token cap prevent hoarding!
-        let eff_gems = if gem_sum <= 6.0 {
+        let base_eff = if gem_sum <= 6.0 {
             gem_sum * 0.34
         } else {
             6.0 * 0.34 + (gem_sum - 6.0) * 0.18
+        };
+        let eff_gems = if gem_sum > 0.0 {
+            let mut w_sum = 0.0;
+            for c in 0..NUM_COLORS {
+                w_sum += (pl.gems[c] as f64) * gem_color_mult[c];
+            }
+            base_eff * (w_sum / gem_sum)
+        } else {
+            0.0
         };
         let gold_val = if state.expansions.trading_posts && pl.has_tp(TradingPost::GoldWorthTwo) {
             1.15
@@ -263,7 +295,7 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
         };
         s += eff_gems + (pl.gold as f64) * gold_val + (pl.double_gold_cards as f64) * 1.35;
 
-        // 4. Modest readiness bonus for near-affordable cards (ALWAYS much smaller than actually buying them!)
+        // 4. Modest readiness bonus for near-affordable cards (strictly bounded so buying ALWAYS beats holding!)
         let mut best_ready = 0.0f64;
         for slot in 0..TOTAL_BOARD_SLOTS {
             if let Some(cid) = state.board[slot].card_id {
@@ -276,6 +308,12 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
                 let def = card_token_deficit(pl, card, state.expansions.trading_posts);
                 if def == 0 {
                     let v = (card.points as f64) * 0.35 + 0.25;
+                    if v > best_ready {
+                        best_ready = v;
+                    }
+                } else if def == 1 && pl.card_count() <= 3 {
+                    // Opening-only tie-breaker: rewards Turn 1 gem takes that bring a Tier-1 card 1 gem from purchase
+                    let v = (card.points as f64) * 0.12 + 0.10;
                     if v > best_ready {
                         best_ready = v;
                     }
