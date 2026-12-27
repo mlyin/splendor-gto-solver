@@ -1,0 +1,460 @@
+{
+  "cities": {
+    "action_mix_pct": {
+      "buy": 39.2,
+      "reserve": 16.26,
+      "take2": 5.86,
+      "take3": 38.67
+    },
+    "avg_completed_rounds": 28.76,
+    "cities_insights": {
+      "avg_city_winner_vp": 14.71,
+      "by_city_tile": [
+        {
+          "appeared": 28,
+          "claim_rate_when_present_pct": 28.57,
+          "claimed": 8,
+          "id": 0,
+          "name": "Bruges A",
+          "points_req": 13,
+          "win_rate_when_claimed_pct": 87.5
+        },
+        {
+          "appeared": 35,
+          "claim_rate_when_present_pct": 45.71,
+          "claimed": 16,
+          "id": 1,
+          "name": "Bruges B",
+          "points_req": 17,
+          "win_rate_when_claimed_pct": 100
+        },
+        {
+          "appeared": 38,
+          "claim_rate_when_present_pct": 42.11,
+          "claimed": 16,
+          "id": 2,
+          "name": "Lyon A",
+          "points_req": 13,
+          "win_rate_when_claimed_pct": 93.75
+        },
+        {
+          "appeared": 39,
+          "claim_rate_when_present_pct": 38.46,
+          "claimed": 15,
+          "id": 3,
+          "name": "Lyon B",
+          "points_req": 16,
+          "win_rate_when_claimed_pct": 100
+        },
+        {
+          "appeared": 26,
+          "claim_rate_when_present_pct": 7.69,
+          "claimed": 2,
+          "id": 4,
+          "name": "Lisbon A",
+          "points_req": 13,
+          "win_rate_when_claimed_pct": 100
+        },
+        {
+          "appeared": 30,
+          "claim_rate_when_present_pct": 50,
+          "claimed": 15,
+          "id": 5,
+          "name": "Lisbon B",
+          "points_req": 15,
+          "win_rate_when_claimed_pct": 93.33
+        },
+        {
+          "appeared": 24,
+          "claim_rate_when_present_pct": 29.17,
+          "claimed": 7,
+          "id": 6,
+          "name": "Seville A",
+          "points_req": 13,
+          "win_rate_when_claimed_pct": 100
+        },
+        {
+          "appeared": 42,
+          "claim_rate_when_present_pct": 30.95,
+          "claimed": 13,
+          "id": 7,
+          "name": "Seville B",
+          "points_req": 14,
+          "win_rate_when_claimed_pct": 92.31
+        },
+        {
+          "appeared": 40,
+          "claim_rate_when_present_pct": 42.5,
+          "claimed": 17,
+          "id": 8,
+          "name": "Venice A",
+          "points_req": 13,
+          "win_rate_when_claimed_pct": 88.24
+        },
+        {
+          "appeared": 42,
+          "claim_rate_when_present_pct": 47.62,
+          "claimed": 20,
+          "id": 9,
+          "name": "Venice B",
+          "points_req": 14,
+          "win_rate_when_claimed_pct": 100
+        },
+        {
+          "appeared": 40,
+          "claim_rate_when_present_pct": 17.5,
+          "claimed": 7,
+          "id": 10,
+          "name": "Florence A",
+          "points_req": 11,
+          "win_rate_when_claimed_pct": 85.71
+        },
+        {
+          "appeared": 30,
+          "claim_rate_when_present_pct": 50,
+          "claimed": 15,
+          "id": 11,
+          "name": "Florence B",
+          "points_req": 12,
+          "win_rate_when_claimed_pct": 93.33
+        },
+        {
+          "appeared": 34,
+          "claim_rate_when_present_pct": 14.71,
+          "claimed": 5,
+          "id": 12,
+          "name": "Pisa A",
+          "points_req": 11,
+          "win_rate_when_claimed_pct": 100
+        },
+        {
+          "appeared": 32,
+          "claim_rate_when_present_pct": 37.5,
+          "claimed": 12,
+          "id": 13,
+          "name": "Pisa B",
+          "points_req": 13,
+          "win_rate_when_claimed_pct": 100
+        }
+      ],
+      "multi_city_tie_games_pct": 5
+    },
+    "games": 160,
+    "losers": {
+      "avg_cards": 10.95,
+      "avg_vp": 11.2
+    },
+    "main_decisions": 18404,
+    "name": "Cities",
+    "seat_order": [
+      {
+        "avg_vp": 12.06,
+        "seat": "P1",
+        "win_rate": 21.88
+      },
+      {
+        "avg_vp": 12.49,
+        "seat": "P2",
+        "win_rate": 28.75
+      },
+      {
+        "avg_vp": 11.87,
+        "seat": "P3",
+        "win_rate": 26.25
+      },
+      {
+        "avg_vp": 11.88,
+        "seat": "P4",
+        "win_rate": 23.13
+      }
+    ],
+    "seats": 640,
+    "sim_seconds": 47.58,
+    "winners": {
+      "avg_cards": 12.25,
+      "avg_reserves": 4.71,
+      "avg_t1": 5.87,
+      "avg_t2": 5.31,
+      "avg_t3": 1.08,
+      "avg_vp": 14.71
+    }
+  },
+  "games_per_expansion": 160,
+  "orient": {
+    "action_mix_pct": {
+      "buy": 38.05,
+      "reserve": 16.31,
+      "take2": 4.56,
+      "take3": 41.08
+    },
+    "avg_completed_rounds": 26.5,
+    "games": 160,
+    "losers": {
+      "avg_cards": 8.83,
+      "avg_vp": 10.53
+    },
+    "main_decisions": 16960,
+    "name": "The Orient",
+    "orient_insights": {
+      "by_power": [
+        {
+          "buys_per_game": 1.89,
+          "power": "Satchel",
+          "seat_adoption_pct": 38.44,
+          "total_buys": 302,
+          "wr_with_power_pct": 30.08,
+          "wr_without_power_pct": 21.83
+        },
+        {
+          "buys_per_game": 2.13,
+          "power": "DoubleGold",
+          "seat_adoption_pct": 44.22,
+          "total_buys": 341,
+          "wr_with_power_pct": 24.73,
+          "wr_without_power_pct": 25.21
+        },
+        {
+          "buys_per_game": 1.64,
+          "power": "DoubleBonus",
+          "seat_adoption_pct": 35,
+          "total_buys": 263,
+          "wr_with_power_pct": 27.23,
+          "wr_without_power_pct": 23.8
+        },
+        {
+          "buys_per_game": 1.56,
+          "power": "ReserveNoble",
+          "seat_adoption_pct": 33.28,
+          "total_buys": 250,
+          "wr_with_power_pct": 24.41,
+          "wr_without_power_pct": 25.29
+        },
+        {
+          "buys_per_game": 0.71,
+          "power": "SatchelCascade1",
+          "seat_adoption_pct": 17.5,
+          "total_buys": 114,
+          "wr_with_power_pct": 38.39,
+          "wr_without_power_pct": 22.16
+        },
+        {
+          "buys_per_game": 1.76,
+          "power": "DiscardBonuses",
+          "seat_adoption_pct": 37.34,
+          "total_buys": 282,
+          "wr_with_power_pct": 30.96,
+          "wr_without_power_pct": 21.45
+        },
+        {
+          "buys_per_game": 1.03,
+          "power": "Cascade2",
+          "seat_adoption_pct": 23.75,
+          "total_buys": 165,
+          "wr_with_power_pct": 42.11,
+          "wr_without_power_pct": 19.67
+        }
+      ],
+      "loser_avg_orient_cards": 2.51,
+      "reserved_nobles_claimed_pct": 6.4,
+      "reserved_nobles_total": 250,
+      "winner_avg_orient_cards": 3.21
+    },
+    "seat_order": [
+      {
+        "avg_vp": 12.21,
+        "seat": "P1",
+        "win_rate": 24.38
+      },
+      {
+        "avg_vp": 11.82,
+        "seat": "P2",
+        "win_rate": 20.63
+      },
+      {
+        "avg_vp": 11.43,
+        "seat": "P3",
+        "win_rate": 24.38
+      },
+      {
+        "avg_vp": 11.74,
+        "seat": "P4",
+        "win_rate": 30.63
+      }
+    ],
+    "seats": 640,
+    "sim_seconds": 38.01,
+    "winners": {
+      "avg_cards": 10.38,
+      "avg_reserves": 4.31,
+      "avg_t1": 3.44,
+      "avg_t2": 5.2,
+      "avg_t3": 1.73,
+      "avg_vp": 15.61
+    }
+  },
+  "solver_version": "Wave 2 Upgraded Hybrid GTO (200 SO-ISMCTS + 120 3-World Full-Orbit DCFR + Exact Max^n)",
+  "strongholds": {
+    "action_mix_pct": {
+      "buy": 43.91,
+      "reserve": 15.74,
+      "take2": 5.09,
+      "take3": 35.27
+    },
+    "avg_completed_rounds": 28.08,
+    "games": 160,
+    "losers": {
+      "avg_cards": 11.96,
+      "avg_vp": 10.14
+    },
+    "main_decisions": 17968,
+    "name": "Strongholds",
+    "seat_order": [
+      {
+        "avg_vp": 11.76,
+        "seat": "P1",
+        "win_rate": 26.56
+      },
+      {
+        "avg_vp": 11.99,
+        "seat": "P2",
+        "win_rate": 27.5
+      },
+      {
+        "avg_vp": 11.43,
+        "seat": "P3",
+        "win_rate": 26.56
+      },
+      {
+        "avg_vp": 11.13,
+        "seat": "P4",
+        "win_rate": 19.38
+      }
+    ],
+    "seats": 640,
+    "sim_seconds": 35.21,
+    "strongholds_insights": {
+      "broken_at_2plus_towers_total": 2066,
+      "conquest_buys_per_game": 0.69,
+      "conquest_buys_total": 111,
+      "conquest_trap_disruption_pct": 83.68,
+      "loser_avg_removals": 4.49,
+      "moves_per_game": 1.41,
+      "placements_by_tier_pct": [
+        1.69,
+        31.36,
+        66.94
+      ],
+      "placements_per_game": 30.27,
+      "reached_2_towers_total": 2469,
+      "reached_3_towers_total": 269,
+      "removals_per_game": 18.33,
+      "seats_with_conquest": 103,
+      "two_tower_to_conquest_conv_pct": 4.5,
+      "winner_avg_removals": 4.87,
+      "wr_with_conquest_pct": 33.01,
+      "wr_without_conquest_pct": 23.46
+    },
+    "winners": {
+      "avg_cards": 14.11,
+      "avg_reserves": 4.06,
+      "avg_t1": 8.8,
+      "avg_t2": 4.64,
+      "avg_t3": 0.66,
+      "avg_vp": 15.89
+    }
+  },
+  "study": "4 x 160-Game Expansion Hybrid GTO Studies (Cities, Trading Posts, The Orient, Strongholds)",
+  "total_expansion_games": 640,
+  "total_sim_seconds": 146.27,
+  "trading_posts": {
+    "action_mix_pct": {
+      "buy": 36.67,
+      "reserve": 17.91,
+      "take2": 7.73,
+      "take3": 37.69
+    },
+    "avg_completed_rounds": 25.61,
+    "games": 160,
+    "losers": {
+      "avg_cards": 8.85,
+      "avg_vp": 10.13
+    },
+    "main_decisions": 16388,
+    "name": "Trading Posts",
+    "seat_order": [
+      {
+        "avg_vp": 12.18,
+        "seat": "P1",
+        "win_rate": 27.5
+      },
+      {
+        "avg_vp": 11.59,
+        "seat": "P2",
+        "win_rate": 24.38
+      },
+      {
+        "avg_vp": 11.6,
+        "seat": "P3",
+        "win_rate": 25.63
+      },
+      {
+        "avg_vp": 11.02,
+        "seat": "P4",
+        "win_rate": 22.5
+      }
+    ],
+    "seats": 640,
+    "sim_seconds": 25.47,
+    "trading_posts_insights": {
+      "avg_bonus_gems_on_buy_per_game": 3.89,
+      "avg_bonus_gems_on_take2_per_game": 3.91,
+      "by_power": [
+        {
+          "id": 0,
+          "name": "Extra Gem on Purchase (3R 1W)",
+          "unlock_rate_pct": 32.66,
+          "wr_with_power_pct": 43.54,
+          "wr_without_power_pct": 16.01
+        },
+        {
+          "id": 1,
+          "name": "Bonus Gem on Take-2 (2W)",
+          "unlock_rate_pct": 65.63,
+          "wr_with_power_pct": 28.33,
+          "wr_without_power_pct": 18.64
+        },
+        {
+          "id": 2,
+          "name": "Double-Value Gold (3U 1K)",
+          "unlock_rate_pct": 29.22,
+          "wr_with_power_pct": 34.22,
+          "wr_without_power_pct": 21.19
+        },
+        {
+          "id": 3,
+          "name": "+5 Prestige Points (5G + Noble)",
+          "unlock_rate_pct": 1.41,
+          "wr_with_power_pct": 88.89,
+          "wr_without_power_pct": 24.09
+        },
+        {
+          "id": 4,
+          "name": "+1 Pt per Coat of Arms (3K)",
+          "unlock_rate_pct": 39.69,
+          "wr_with_power_pct": 44.09,
+          "wr_without_power_pct": 12.44
+        }
+      ],
+      "loser_avg_coats": 1.43,
+      "winner_avg_coats": 2.46
+    },
+    "winners": {
+      "avg_cards": 11.01,
+      "avg_reserves": 4.43,
+      "avg_t1": 5.64,
+      "avg_t2": 4.54,
+      "avg_t3": 0.83,
+      "avg_vp": 15.99
+    }
+  }
+}

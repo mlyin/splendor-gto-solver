@@ -1,0 +1,308 @@
+{
+  "avg_completed_rounds": 27.71,
+  "config": "200 SO-ISMCTS sims + 120 3-world Full-Orbit DCFR + Exact Max^n Endgame",
+  "dcfr_metrics": {
+    "endgame_exact_calls": 571,
+    "endgame_forced_wins": 1302,
+    "mean_local_root_gap_pct": 0.029
+  },
+  "games": 1000,
+  "iqr_completed_rounds": [
+    26,
+    29
+  ],
+  "losers": {
+    "avg_cards": 9.21,
+    "avg_maxcol": 3.4,
+    "avg_nobles": 0.06,
+    "avg_reserves": 5.15,
+    "avg_t1": 3.91,
+    "avg_t2": 4.85,
+    "avg_t3": 0.45,
+    "avg_vp": 10.84
+  },
+  "main_decisions": 110832,
+  "median_completed_rounds": 28,
+  "never_does": {
+    "blind_reserve_pct_of_turns": 0.436,
+    "clunky_5gem_0vp_pct_of_t1": 34.74,
+    "far_reserve_def6_pct_of_turns": 2.329,
+    "hand_cap_discard_pct_of_turns": 11.68,
+    "late_0vp_t1_r15_pct_of_t1": 51.24,
+    "r17_plus_t1_share_pct": 51.03,
+    "rainbow_endgame_pct": 7.4,
+    "take3_hot_share_pct": 76.54,
+    "zero_gold_reserve_pct_of_turns": 0.34
+  },
+  "p1_turn1": [
+    {
+      "all_seats_pct": 94.05,
+      "count": 938,
+      "label": "Take 3 (Board-Hot)",
+      "pct": 93.8
+    },
+    {
+      "all_seats_pct": 5.75,
+      "count": 57,
+      "label": "Take 3 (Off-Color)",
+      "pct": 5.7
+    },
+    {
+      "all_seats_pct": 0.15,
+      "count": 3,
+      "label": "Take 2 Same",
+      "pct": 0.3
+    },
+    {
+      "all_seats_pct": 0,
+      "count": 0,
+      "label": "Reserve T1",
+      "pct": 0
+    },
+    {
+      "all_seats_pct": 0.05,
+      "count": 2,
+      "label": "Reserve T2",
+      "pct": 0.2
+    },
+    {
+      "all_seats_pct": 0,
+      "count": 0,
+      "label": "Reserve T3",
+      "pct": 0
+    },
+    {
+      "all_seats_pct": 0,
+      "count": 0,
+      "label": "Blind Reserve Deck",
+      "pct": 0
+    }
+  ],
+  "phase_profile": [
+    {
+      "decisions": 32000,
+      "mix": [
+        {
+          "action": "Take 3",
+          "pct": 52.32
+        },
+        {
+          "action": "Take 2",
+          "pct": 3.88
+        },
+        {
+          "action": "Buy T1",
+          "pct": 12.18
+        },
+        {
+          "action": "Buy T2",
+          "pct": 8.69
+        },
+        {
+          "action": "Buy T3",
+          "pct": 0.14
+        },
+        {
+          "action": "Reserve Vis",
+          "pct": 22.76
+        },
+        {
+          "action": "Blind Reserve",
+          "pct": 0.04
+        }
+      ],
+      "mixed_pct_of_all": 1.07,
+      "phase": "Early (R1-8)",
+      "pure_pct_of_all": 63.37
+    },
+    {
+      "decisions": 31998,
+      "mix": [
+        {
+          "action": "Take 3",
+          "pct": 39.3
+        },
+        {
+          "action": "Take 2",
+          "pct": 6.05
+        },
+        {
+          "action": "Buy T1",
+          "pct": 11.76
+        },
+        {
+          "action": "Buy T2",
+          "pct": 20.53
+        },
+        {
+          "action": "Buy T3",
+          "pct": 1.49
+        },
+        {
+          "action": "Reserve Vis",
+          "pct": 20.7
+        },
+        {
+          "action": "Blind Reserve",
+          "pct": 0.18
+        }
+      ],
+      "mixed_pct_of_all": 0.68,
+      "phase": "Mid (R9-16)",
+      "pure_pct_of_all": 74.68
+    },
+    {
+      "decisions": 46831,
+      "mix": [
+        {
+          "action": "Take 3",
+          "pct": 35.06
+        },
+        {
+          "action": "Take 2",
+          "pct": 7.04
+        },
+        {
+          "action": "Buy T1",
+          "pct": 17.04
+        },
+        {
+          "action": "Buy T2",
+          "pct": 22.69
+        },
+        {
+          "action": "Buy T3",
+          "pct": 3.94
+        },
+        {
+          "action": "Reserve Vis",
+          "pct": 13.36
+        },
+        {
+          "action": "Blind Reserve",
+          "pct": 0.88
+        }
+      ],
+      "mixed_pct_of_all": 20.57,
+      "phase": "Endgame (R17+)",
+      "pure_pct_of_all": 61.65
+    }
+  ],
+  "seat_order": [
+    {
+      "avg_vp": 12.34,
+      "seat": "P1",
+      "win_rate": 25.7
+    },
+    {
+      "avg_vp": 11.91,
+      "seat": "P2",
+      "win_rate": 21.6
+    },
+    {
+      "avg_vp": 12.1,
+      "seat": "P3",
+      "win_rate": 27.4
+    },
+    {
+      "avg_vp": 11.96,
+      "seat": "P4",
+      "win_rate": 25.3
+    }
+  ],
+  "seats": 4000,
+  "shared_ties_pct": 1.2,
+  "sim_seconds": 314.6,
+  "solver_version": "Wave 2 Upgraded (Bank Scarcity + Info-Safe Full-Orbit CFR + Endgame Tie-Break/Noble Sniping)",
+  "study": "1,000-Game Pure 4-Player Base Upgraded Hybrid GTO Study",
+  "t1_curve_gto": [
+    {
+      "count": 101,
+      "label": "0",
+      "share_of_winners": 3,
+      "win_rate": 29.7
+    },
+    {
+      "count": 360,
+      "label": "1",
+      "share_of_winners": 11.45,
+      "win_rate": 31.81
+    },
+    {
+      "count": 681,
+      "label": "2",
+      "share_of_winners": 18.65,
+      "win_rate": 27.39
+    },
+    {
+      "count": 726,
+      "label": "3",
+      "share_of_winners": 14.9,
+      "win_rate": 20.52
+    },
+    {
+      "count": 709,
+      "label": "4",
+      "share_of_winners": 16.5,
+      "win_rate": 23.27
+    },
+    {
+      "count": 575,
+      "label": "5",
+      "share_of_winners": 12.65,
+      "win_rate": 22
+    },
+    {
+      "count": 359,
+      "label": "6",
+      "share_of_winners": 9.25,
+      "win_rate": 25.77
+    },
+    {
+      "count": 249,
+      "label": "7",
+      "share_of_winners": 5.9,
+      "win_rate": 23.69
+    },
+    {
+      "count": 114,
+      "label": "8",
+      "share_of_winners": 2.95,
+      "win_rate": 25.88
+    },
+    {
+      "count": 126,
+      "label": "9+",
+      "share_of_winners": 4.75,
+      "win_rate": 37.7
+    }
+  ],
+  "t3_reserve_conversion": {
+    "avg_visible_deficit": 4.62,
+    "conversion_pct": 30.38,
+    "first_t3_bought": 931,
+    "seat_first_t3_round": 14.62,
+    "seats_with_t3_reserve": 3065,
+    "table_first_t3_round": 9.12
+  },
+  "tiebreak_pct": 2,
+  "winners": {
+    "avg_cards": 10.35,
+    "avg_maxcol": 3.67,
+    "avg_nobles": 0.39,
+    "avg_reserves": 5.21,
+    "avg_t1": 3.9,
+    "avg_t2": 5.43,
+    "avg_t3": 1.02,
+    "avg_vp": 15.81,
+    "one_noble_pct": 27.15,
+    "two_plus_noble_pct": 5.4,
+    "zero_noble_pct": 67.45
+  },
+  "winning_vp_pcts": {
+    "15": 50.9,
+    "16": 27.9,
+    "17": 14.3,
+    "18+": 6.9
+  }
+}

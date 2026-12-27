@@ -1,0 +1,86 @@
+{
+  "experiment": "Wave 2 Astra-Audited Hybrid GTO Solver Upgrade (Pure Rust Paired Benchmark)",
+  "baseline_commit": "967a190",
+  "audit_report": "overnight_pack/studies/astra_wave2_solver_audit.md",
+  "implemented_upgrades": [
+    "Fix #1 (eval.rs): Base 4p bank-aware held-reserve shortage penalty (-0.24 * min(3, shortage)), depleted-bank color scarcity control bonus (up to +0.65), and opponent bank-choking denial prior on Take-3/Take-2 (+0.65 last-token / +0.35 break-4x, 2x if opponent reaches 15 VP, turn-distance discounted).",
+    "Fix #2 (cfr.rs, state.rs, hybrid.rs, is_mcts.rs): Information-safe full-orbit 3-opponent CFR (3x2x2) averaged across 3 common sorted-pool determinizations, DCFR quadratic weighting (t^2), qre_tau=0.0035, 75/25 DCFR/QRE blend, plus determinized unvisited-root fallback in IS-MCTS (eliminates 100% hidden-deck leak).",
+    "Fix #3 (eval.rs, endgame.rs): Late-game (>=13 VP) tie-break discipline (zeroes permanent-engine inflation, -0.24*cards, -0.50*excess_cards vs co-leaders), Noble-completion winning buy/reserve priors, exact Max^n micro-phase depth & upper-bound safety, full final-round branching, and per-root-action node budgeting.",
+    "Measurement Fix (t3_reserve_probe.rs): Track real top-of-deck card ID on blind T3 reserves instead of sentinel 255."
+  ],
+  "hidden_deck_invariance_100": {
+    "baseline_leaks": 100,
+    "upgraded_leaks": 0,
+    "deals": 100
+  },
+  "turn1_calibration": {
+    "original_360": {
+      "baseline_hot_take3": 335,
+      "baseline_pct": 93.06,
+      "upgraded_hot_take3": 345,
+      "upgraded_pct": 95.83,
+      "upgraded_take2": 0,
+      "upgraded_reserves": 0
+    },
+    "fresh_1440": {
+      "baseline_hot_take3": 1321,
+      "baseline_pct": 91.74,
+      "upgraded_hot_take3": 1350,
+      "upgraded_pct": 93.75,
+      "upgraded_take2": 7,
+      "upgraded_reserves": 0
+    }
+  },
+  "championship_480_rotated_vs_frozen_top3": {
+    "games": 480,
+    "boards": 120,
+    "rotations_per_board": 4,
+    "opponent_permutations": 6,
+    "baseline": {
+      "hybrid_gto_wr_pct": 49.58,
+      "hybrid_gto_wins": 238.0,
+      "over_builder_wr_pct": 26.98,
+      "frozen_gto_eval_1ply_wr_pct": 21.77,
+      "noble_hunter_wr_pct": 1.67,
+      "by_seat_wr_pct": [55.0, 53.3, 45.0, 45.0]
+    },
+    "upgraded": {
+      "hybrid_gto_wr_pct": 54.69,
+      "hybrid_gto_wins": 262.5,
+      "over_builder_wr_pct": 21.88,
+      "frozen_gto_eval_1ply_wr_pct": 20.83,
+      "noble_hunter_wr_pct": 2.60,
+      "by_seat_wr_pct": [53.3, 53.3, 52.9, 59.2]
+    },
+    "delta_wr_pp": 5.11,
+    "delta_wins": 24.5,
+    "delta_vs_original_100g_44pct_pp": 10.69
+  },
+  "t3_reserve_probe_360": {
+    "baseline": {
+      "seats_with_t3_reserve": 1218,
+      "first_t3_bought": 326,
+      "first_t3_bought_corrected": 330,
+      "conversion_pct": 26.77,
+      "conversion_corrected_pct": 27.09,
+      "table_first_t3_round": 5.77,
+      "seat_first_t3_round": 11.54,
+      "avg_deficit": 5.30,
+      "avg_bonuses": 3.04,
+      "avg_vp": 2.69
+    },
+    "upgraded": {
+      "seats_with_t3_reserve": 1125,
+      "first_t3_bought": 350,
+      "conversion_pct": 31.11,
+      "table_first_t3_round": 8.86,
+      "seat_first_t3_round": 14.78,
+      "avg_deficit": 4.69,
+      "avg_bonuses": 4.07,
+      "avg_vp": 4.05,
+      "wr_with_t3_reserve_pct": 25.78,
+      "wr_without_t3_reserve_pct": 22.22
+    }
+  },
+  "cargo_tests_passed": 10
+}

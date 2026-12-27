@@ -1,0 +1,50 @@
+{
+  "benchmark": "Wave 4 Pure-Rust Hot-Load Parity & 100-Game Paired Rotated Hybrid GTO + ResNet vs Heuristic",
+  "head_to_head_100_rotated": {
+    "boards": 50,
+    "ci95_half_pp": 6.23,
+    "config": "2 Neural vs 2 Heuristic per table, 400 sims + 200 3-world Full-Orbit CFR + Exact Max^n",
+    "elapsed_seconds": 180.9,
+    "games": 200,
+    "heuristic_avg_vp": 12.47,
+    "heuristic_ms_per_move": 48.12,
+    "heuristic_win_share_pct": 42.75,
+    "heuristic_wins": 85.5,
+    "neural_avg_vp": 12.9,
+    "neural_ms_per_move": 171.9,
+    "neural_win_share_pct": 57.25,
+    "neural_wins": 114.5,
+    "rotations_per_board": 4
+  },
+  "model_name": "splendor-base-resnet-v2-128x2",
+  "model_path": "training/models/splendor_base_resnet_v2.json",
+  "parity_1000": {
+    "max_abs_diff_policy": 4e-06,
+    "max_abs_diff_regret": 1e-06,
+    "max_abs_diff_value": 1e-06,
+    "passed_1e_4": true,
+    "positions": 1000
+  },
+  "total_seconds": 184.1,
+  "turn1_calibration_with_resnet_360": {
+    "hot_take3": 328,
+    "hot_take3_pct": 91.11,
+    "off_take3": 30,
+    "reserves": 0,
+    "take2": 2
+  },
+  "primary_100_game_run": {
+    "games": 100,
+    "boards": 25,
+    "rotations_per_board": 4,
+    "neural_win_share_pct": 57.5,
+    "neural_wins": 57.5,
+    "heuristic_win_share_pct": 42.5,
+    "heuristic_wins": 42.5,
+    "neural_avg_vp": 12.8,
+    "heuristic_avg_vp": 12.6,
+    "ci95_half_pp": 8.95,
+    "neural_ms_per_move": 121.17,
+    "heuristic_ms_per_move": 32.79
+  }
+}

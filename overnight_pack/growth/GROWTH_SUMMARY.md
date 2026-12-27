@@ -1,0 +1,43 @@
+# Growth, Distribution & Next-Games Roadmap — Executive Summary (`growth-accounts`)
+
+> **Deliverable Suite:** Five Astra-hardened (`gpt-6.3-astra --audit --effort high`), zero-filler execution documents inside `/Users/mlyin/.gemini/antigravity/scratch/splendor-solver/overnight_pack/growth/`, grounded strictly in verified pure-Rust telemetry (`study_100k_results.json`, `daily_puzzles_30.json`, `wave2_upgrade_benchmark.json`, `base_1000_gto.json`, `expansions_gto_study.json`) and real live assets produced overnight across the swarm. Zero external accounts created or public posts sent.
+
+---
+
+## 1. Deliverable Inventory
+
+| # | File | Size / Scope | Core Strategic Output |
+| :-: | :--- | :--- | :--- |
+| **1** | [`ACCOUNT_PLAYBOOK.md`](file:///Users/mlyin/.gemini/antigravity/scratch/splendor-solver/overnight_pack/growth/ACCOUNT_PLAYBOOK.md) | 5 Full Account Blueprints + Astra Red-Team Hardening Matrix | Phased solo launch (**Day 1:** **Matthew Yin** [absorbing *Zero to Solver* series] + **Fourth Seat** [`"One move. Four players. Who actually benefits?"`]; **Day 30 gate:** **Fourth Seat Daily**; **Day 60 gate:** **Fourth Seat Theory**). Handles, exact bios, 4-seat visual system, `$0` human-gated render workflow, Space Cowboys scan IP vector-renderer roadmap, Poker TDA Rule 5 offline-training guardrail, and realistic B2B/workshop/consumer monetization ladder. |
+| **2** | [`30_DAY_POSTING_CALENDAR.md`](file:///Users/mlyin/.gemini/antigravity/scratch/splendor-solver/overnight_pack/growth/30_DAY_POSTING_CALENDAR.md) | Complete 30-Day Cross-Platform Asset Map (`<=10 hrs/wk` solo) | Maps **100% of overnight assets (25 verified video/thumbnail files + 39 carousel PNGs + 5 written packs + 30 live puzzles)** to exact days, accounts, platforms, Astra-audited captions & live URLs (`Version fa302585`, `?puzzle=1..30` deep links, `#clips`): Flagship Launch Trailer (`87.92s`), all **14 Vertical Shorts/Reels (`Short01..14`, incl. 4 Expansion Myth-Busters `45.0–53.5s`)**, 4 Expansion Clips (`Clip_Exp01..04`), 3 Base Clips, 2 Manim Episodes (Day-7 YouTube Related Video anchor), 6 Thumbnails, 5 Swipe Carousels, all 5 Written Launch Packs (+ 10 X micro-posts), and all **30 verified Daily Puzzles (`#01..#30`)** in `daily.html`. |
+| **3** | [`50_VIRAL_HOOKS_AND_TITLES.md`](file:///Users/mlyin/.gemini/antigravity/scratch/splendor-solver/overnight_pack/growth/50_VIRAL_HOOKS_AND_TITLES.md) | **56 Hooks** (50 Core + 6 Wave 2/3 Upgrade & Expansion Bonus Hooks) | Grouped across 5 psychological triggers (*Myth-Busting*, *5-Second Quiz*, *Engineering Flex*, *Counterintuitive Paradox*, *Controversy/Debate*), scored `/100` on 3-second retention with `0–3s` visual cues, A/B title pairs, and strict Astra scientific/IP compliance. |
+| **4** | [`NEXT_GAMES_SOLVER_ROADMAP.md`](file:///Users/mlyin/.gemini/antigravity/scratch/splendor-solver/overnight_pack/growth/NEXT_GAMES_SOLVER_ROADMAP.md) | Top 6 Games + 3 Honorable Mentions + Phase 0 Workspace Refactor | Astra technical feasibility audit of `splendor-engine` & `guandan-solver` + BGA 2025 / BGG / Colonist.io demand telemetry. Ranked by `(Demand × 30s Clarity × Novelty) / Solo Days`: **#2 Azul 2P** (`R=12.60`, 34–56d), **#3 Catan Placement + Robber Lab** (`R=10.00 / 7.07`, 35–61d / 67–114d), **#4 7 Wonders Duel** (`R=5.39`, 69–121d); defers Ticket to Ride & Dominion; skips Wingspan & Ark Nova; flags **Big Two** (`22–41d`) as best opportunistic `DanZero-v4` port. |
+| **5** | [`LAUNCH_DAY_OPS_AND_OUTREACH.md`](file:///Users/mlyin/.gemini/antigravity/scratch/splendor-solver/overnight_pack/growth/LAUNCH_DAY_OPS_AND_OUTREACH.md) | T-24h Checklist + Minute-by-Minute Day 1–3 Ops + Outreach Templates | Strict HN zero-vote-ring ops, staggered 11-day Reddit rollout, and hand-tailored non-spammy pitches for *Decision Space*, *Ludology*, *Legendary Tactics*, *This Week in Rust* PR, *Rustacean Station*, *Import AI*, *Ben's Bites*, B2B Publisher Balance Audits ($2,500 wedge), and *Zero to Solver* Rust workshop leads. |
+
+---
+
+## 2. Five Highest-Impact Strategic Decisions From Our Astra Red-Team Audits
+
+1. **Kill the 5-Brand Day-1 Burnout Trap — Launch Two Unmistakable Identities:** Running 5 disconnected brands takes ~39 hrs/week *excluding* coding or sales. Launch **Matthew Yin** (`@mlyin`, keeping *Zero to Solver* engineering equity directly under Matthew's own name!) + **Fourth Seat** (`@FourthSeat`, replacing poker-coded "GTO" with the universal 4-player hook *"One move. Four players. Who actually benefits?"*). Gate standalone **Fourth Seat Daily** automation at Day 30 (`>=60%` completion, `>=20%` D7 return, `>=5%` share rate over `n >= 500`) and **Fourth Seat Theory** long-form at Day 60.
+2. **Protect Commercial & Reputational Moat Early:**
+   - **Card Scan IP Gate:** Space Cowboys is absent from Asmodee North America's fan-content policy list. Keep current card scans strictly non-commercial/research and ship an **original procedural minimalist vector card renderer** (Phase 0) BEFORE running sponsorships or charging for puzzle packs.
+   - **Poker TDA Rule 5 Guardrail:** Keep *Glasses Poker HUD* strictly framed as **`OFFLINE TRAINING DEMO`** (synthetic lens simulator only); lead wearable brand content with **Glasses Chess** (`"before" -> b4` legal-move sieve).
+   - **Scientific Credibility:** Disclose solver bounds transparently (`0.090pp` / `0.029pp` root action-selection gap, NOT global 4p exploitability) and leverage our verified Wave 2 **`100/100 → 0/100` hidden-deck leak fix** and **`54.69%` 480-game balanced Championship** as proof of engineering integrity.
+3. **Flip the Revenue Hierarchy (B2B Solvers & Publisher Audits First, Consumer Subs Fourth):**
+   - Short-form CPMs are pennies ($20–$100/M Shorts views), and tabletop players have far lower WTP than poker players.
+   - **Realistic Gross Scenario Ladder:** **#1 Bespoke Solver Engineering** ($5k–$10k/proj → ~$90k/yr at 1/mo) · **#2 Tabletop Publisher Automated Playtesting & Balance Audits** ($2.5k diagnostic → $10k pilot → ~$40k/yr, ALSO solving IP licensing!) · **#3 Live Rust Solver Workshops** (4 cohorts × 25 × $299 → ~$29.9k/yr) · **#4 Consumer Strategy Packs → Pro** ($9/$19 one-time packs before $39/yr sub → ~$19.5k/yr at 500 subs).
+4. **Upgrade Daily Puzzle Trust (`FIND THE WIN` vs `MAKE THE CALL`):** Because `40.01%` of early Hybrid turns are genuinely mixed, pair decisive `>= 3–5%` ΔEV tactical puzzles (`Proven` vs `Estimated`) with occasional *"My solver cannot decide. Can you?"* debate spots, and build retention around **personal mistake-taxonomy tracking** (not empty streaks).
+5. **Build Azul 2P Next (Game #2), Then Catan Placement + Robber (Game #3), Then 7 Wonders Duel (Game #4):** After a 12–22 day **Phase 0 shared workspace upgrade** (`NodeKind::Chance`, `SolutionQuality`, action-conditioned NN, paired-CRN puzzle verifier), **Azul 2P** (`R = 12.60`, 34–56 days) delivers BGA #2 demand + exact intra-round alpha-beta/minimax tactical proofs that solve Splendor's biggest product trust gap!
+
+---
+
+## 3. Verified Overnight Stat Anchor Card (Quick Morning Reference)
+
+- **100,000 Fast 4P Base Games (`study_100k_results.json`):** `3.12s` pure zero-dep Rust (`32,051 games/sec`); 19,992-game blocking pod: Aggressive Blocker `4.27%` vs bystanders `31.91%` each.
+- **Wave 2 Upgraded Pure-Rust Engine (`wave2_upgrade_benchmark.json`):** Hidden-deck leaks **`100/100 → 0/100`**; 480-game balanced Championship **`49.58% → 54.69%`** (`+24.5` wins; P3/P4 `45.0% → 52.9% / 59.2%`); Turn-1 Board-Hot Take-3 **`93.75%`** across 1,440 fresh deals (`0` Reserves).
+- **Wave 3 1,000-Game Upgraded Pure Base Mirror (`base_1000_gto.json`, 110,832 decisions):** **`67.45%`** of winners finish with **0 Nobles** (`10.35` avg cards: `3.90 T1 / 5.43 T2 / 1.02 T3`), `51.03%` of all T1 buys occur Round 17+, flat seat order (`25.7% / 21.6% / 27.4% / 25.3%`).
+- **Wave 3 Four-Expansion Studies (`expansions_gto_study.json`, 640 games / 69,720 decisions):**
+  - *Cities:* 11-VP `Florence A` (`17.5%`) & `Pisa A` (`14.7%`) trap vs 17-VP `Bruges B` (`45.7%`, `100%` WR) & `Lisbon B` / `Florence B` (`50.0%`, `93.3%` WR).
+  - *Trading Posts:* Most-unlocked `Take-2 (2W)` (`65.6%`) gives smallest lift (`+9.7pp`) vs `+1 Pt/Coat (3K)` (`+31.7pp`) & `Extra Gem on Buy (3R 1W)` (`+27.5pp`).
+  - *The Orient:* `DoubleGold` (`-0.5pp`) & `ReserveNoble` (`-0.9pp`; **`93.6%` of 250 reserved Nobles unclaimed!**) lose to `Cascade2` (`+22.4pp`) & `SatchelCascade1` (`+16.2pp`).
+  - *Strongholds:* **`83.68%` Conquest disruption trap** (`2,066/2,469` 2-stacks smashed; `4.5%` reach `3/3 ConquestBuy`) + Base T1 curve inversion (`14.11` winning cards, **`8.80 T1`**!).
