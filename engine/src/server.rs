@@ -174,6 +174,7 @@ fn handle_connection(mut stream: TcpStream, shared: Arc<Mutex<SharedState>>) {
             let guard = shared.lock().unwrap();
             let mut avail = Vec::new();
             for (id, label, rel) in [
+                ("resnet_v2", "Apple Silicon MPS ResNet v2 (128x2)", "../training/models/splendor_base_resnet_v2.json"),
                 ("selfplay_nn", "PyTorch Self-Play RL Net", "../training/models/splendor_gto_latest.json"),
                 ("deep_cfr", "PyTorch Deep CFR Net", "../training/models/splendor_deep_cfr.json"),
             ] {
@@ -474,6 +475,7 @@ fn handle_connection(mut stream: TcpStream, shared: Arc<Mutex<SharedState>>) {
                 .unwrap_or("hybrid");
             let path_opt = match mode {
                 "hybrid" => None,
+                "resnet_v2" => Some("../training/models/splendor_base_resnet_v2.json".to_string()),
                 "selfplay_nn" => Some("../training/models/splendor_gto_latest.json".to_string()),
                 "deep_cfr" => Some("../training/models/splendor_deep_cfr.json".to_string()),
                 _ => body.get("path").and_then(|v| v.as_str()).map(|s| s.to_string()),
@@ -879,7 +881,7 @@ fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body:
         _ => "Internal Server Error",
     };
     let header = format!(
-        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n",
         status,
         status_text,
         content_type,
