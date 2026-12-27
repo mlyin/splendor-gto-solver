@@ -291,7 +291,7 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
         let gold_val = if state.expansions.trading_posts && pl.has_tp(TradingPost::GoldWorthTwo) {
             1.15
         } else {
-            0.58
+            0.46
         };
         s += eff_gems + (pl.gold as f64) * gold_val + (pl.double_gold_cards as f64) * 1.35;
 
@@ -322,14 +322,14 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
         }
         s += best_ready;
 
-        // Reserved cards: valuable only when they lock a high-VP target you are close to buying
+        // Reserved cards: valuable when close to purchase, mild tempo drag when far out of reach (def >= 6)
         for rc in &pl.reserved {
             let card = card_by_id(rc.card_id);
             let def = card_token_deficit(pl, card, state.expansions.trading_posts);
             if def <= 3 {
                 s += (card.points as f64) * 0.30 / (1.0 + 0.5 * def as f64);
-            } else {
-                s += 0.05;
+            } else if def >= 6 {
+                s -= 0.30;
             }
         }
 
@@ -422,9 +422,9 @@ pub fn evaluate_heuristic_4p(state: &GameState) -> [f64; NUM_PLAYERS] {
         .max()
         .unwrap_or(0) as f64;
     let temp = if state.final_round {
-        3.5
+        3.2
     } else {
-        (9.5 - max_pts * 0.35).clamp(4.2, 9.5)
+        (6.6 - max_pts * 0.20).clamp(3.8, 6.6)
     };
     softmax_4(&scores, temp)
 }
