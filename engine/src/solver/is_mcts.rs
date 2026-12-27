@@ -371,12 +371,12 @@ fn run_single_worker(
 fn compute_priors(state: &GameState, legal: &[Action], model: Option<&NeuralModel>) -> Vec<f64> {
     let heur = heuristic_action_priors(state, legal);
     if let Some(m) = model {
-        let ne = m.evaluate(state, legal);
-        // Blend 70% neural policy + 30% domain heuristic for robust exploration during early training
+        // Use fast legal-action-only policy head; calibrated 30% neural + 70% domain heuristic blend
+        let nn_priors = m.evaluate_priors_only(state, legal);
         let mut out = Vec::with_capacity(legal.len());
         let mut sum = 0.0;
         for i in 0..legal.len() {
-            let p = 0.70 * ne.action_priors[i] + 0.30 * heur[i];
+            let p = 0.30 * nn_priors[i] + 0.70 * heur[i];
             out.push(p);
             sum += p;
         }
@@ -402,11 +402,11 @@ fn evaluate_leaf(
     }
 
     let static_val = if let Some(m) = model {
-        let ne = m.evaluate(state, &[]);
+        let nv = m.evaluate_value_only(state);
         let hv = evaluate_heuristic_4p(state);
         let mut blended = [0.0; NUM_PLAYERS];
         for p in 0..NUM_PLAYERS {
-            blended[p] = 0.75 * ne.values[p] + 0.25 * hv[p];
+            blended[p] = 0.35 * nv[p] + 0.65 * hv[p];
         }
         blended
     } else {

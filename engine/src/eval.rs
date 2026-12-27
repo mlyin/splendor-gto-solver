@@ -81,6 +81,7 @@ pub fn encode_features(state: &GameState) -> [f32; FEATURE_DIM] {
 
     // 3. Board slots (18 * 4 = 72)
     let active_pl = &state.players[cp];
+    let is_base = state.expansions.mask() == 0;
     for slot in 0..TOTAL_BOARD_SLOTS {
         if let Some(cid) = state.board[slot].card_id {
             let card = card_by_id(cid);
@@ -89,10 +90,17 @@ pub fn encode_features(state: &GameState) -> [f32; FEATURE_DIM] {
             f[idx + 2] = (card_token_deficit(active_pl, card, state.expansions.trading_posts) as f32
                 / 10.0)
                 .min(1.5);
-            f[idx + 3] = match state.board[slot].stronghold_owner {
-                Some(o) if o as usize == cp => state.board[slot].stronghold_count as f32 / 3.0,
-                Some(_) => -(state.board[slot].stronghold_count as f32 / 3.0),
-                None => 0.0,
+            f[idx + 3] = if is_base {
+                // In Base Splendor (no strongholds), encode card bonus color (0.2..1.0) so ResNet sees engine colors!
+                card.bonus_color
+                    .map(|bc| (bc as usize + 1) as f32 / 5.0)
+                    .unwrap_or(0.0)
+            } else {
+                match state.board[slot].stronghold_owner {
+                    Some(o) if o as usize == cp => state.board[slot].stronghold_count as f32 / 3.0,
+                    Some(_) => -(state.board[slot].stronghold_count as f32 / 3.0),
+                    None => 0.0,
+                }
             };
         }
         idx += 4;
@@ -112,22 +120,107 @@ pub fn encode_features(state: &GameState) -> [f32; FEATURE_DIM] {
         idx += 2;
     } // total 194
 
-    // 5. Cities (3 * 8 = 24)
-    for i in 0..3 {
-        if let Some(&cid) = state.cities.get(i) {
-            let city = city_by_id(cid);
-            f[idx] = 1.0;
-            f[idx + 1] = city.points_req as f32 / 17.0;
+    // 5. Cities (3 * 8 = 24) — in Base Splendor (no Cities), repurpose these 24 channels for rich
+    //    color-demand, Noble-demand, active gem-need, opponent threat, and game-phase features!
+    if is_base {
+        let mut board_dem = [0.0f32; NUM_COLORS];
+        let mut noble_dem = [0.0f32; NUM_COLORS];
+        let mut my_need = [0.0f32; NUM_COLORS];
+        let mut opp_threat = [0.0f32; NUM_COLORS];
+
+        for &nid in &state.nobles {
+            let n = noble_by_id(nid);
             for c in 0..NUM_COLORS {
-                f[idx + 2 + c] = city.req[c] as f32 / 6.0;
+                if n.req[c] > 0 {
+                    noble_dem[c] += 0.25;
+                }
             }
-            f[idx + 7] = city.any_same_color as f32 / 6.0;
         }
-        idx += 8;
+        for slot in 0..TOTAL_BOARD_SLOTS {
+            if let Some(cid) = state.board[slot].card_id {
+                let card = card_by_id(cid);
+                let tw = match card.tier { 0 => 1.45f32, 1 => 1.05, _ => 0.45 };
+                for c in 0..NUM_COLORS {
+                    board_dem[c] += (card.cost[c] as f32) * tw;
+                }
+                let my_def = card_token_deficit(active_pl, card, false);
+                if my_def > 0 && my_def <= 4 {
+                    let w = (1.0 + card.points as f32 * 0.6) / (my_def as f32);
+                    for c in 0..NUM_COLORS {
+                        let nd = card.cost[c].saturating_sub(active_pl.bonuses[c] + active_pl.gems[c]);
+                        if nd > 0 {
+                            my_need[c] += w * (nd as f32).min(2.0);
+                        }
+                    }
+                }
+                for opp in 0..NUM_PLAYERS {
+                    if opp == cp {
+                        continue;
+                    }
+                    let opl = &state.players[opp];
+                    let odef = card_token_deficit(opl, card, false);
+                    if odef <= 2 && card.points >= 1 {
+                        let tw_opp = (1.0 + card.points as f32) / (1.0 + odef as f32);
+                        for c in 0..NUM_COLORS {
+                            let nd = card.cost[c].saturating_sub(opl.bonuses[c] + opl.gems[c]);
+                            if nd > 0 && tw_opp > opp_threat[c] {
+                                opp_threat[c] = tw_opp;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for rc in &active_pl.reserved {
+            let card = card_by_id(rc.card_id);
+            let def = card_token_deficit(active_pl, card, false);
+            if def > 0 && def <= 6 {
+                let w = (1.2 + card.points as f32 * 0.4) / (def as f32);
+                for c in 0..NUM_COLORS {
+                    let nd = card.cost[c].saturating_sub(active_pl.bonuses[c] + active_pl.gems[c]);
+                    if nd > 0 {
+                        my_need[c] += w * (nd as f32).min(2.0);
+                    }
+                }
+            }
+        }
+        let b_sum = board_dem.iter().sum::<f32>().max(1.0);
+        for c in 0..NUM_COLORS {
+            f[idx + c] = board_dem[c] / b_sum;
+            f[idx + 5 + c] = noble_dem[c].min(1.5);
+            f[idx + 10 + c] = (my_need[c] / 12.0).min(1.5);
+            f[idx + 15 + c] = (opp_threat[c] / 6.0).min(1.5);
+        }
+        let max_vp = state.players.iter().map(|pl| pl.total_points()).max().unwrap_or(0);
+        let min_bank = state.bank_gems.iter().copied().min().unwrap_or(0);
+        f[idx + 20] = if state.round == 1 { 1.0 } else { 0.0 };
+        f[idx + 21] = (state.round as f32 / 12.0).min(1.0);
+        f[idx + 22] = (max_vp as f32 / 15.0).min(1.5);
+        f[idx + 23] = min_bank as f32 / 7.0;
+        idx += 24;
+    } else {
+        for i in 0..3 {
+            if let Some(&cid) = state.cities.get(i) {
+                let city = city_by_id(cid);
+                f[idx] = 1.0;
+                f[idx + 1] = city.points_req as f32 / 17.0;
+                for c in 0..NUM_COLORS {
+                    f[idx + 2 + c] = city.req[c] as f32 / 6.0;
+                }
+                f[idx + 7] = city.any_same_color as f32 / 6.0;
+            }
+            idx += 8;
+        }
     } // total 218
 
-    // 6. Relative race metrics (6)
-    let raw_scores = raw_player_scores(state);
+    // 6. Relative race metrics (6) — mask opponents' private blind reserves so encode_features is 100% observer-safe!
+    let mut pub_state = state.clone();
+    for p in 0..NUM_PLAYERS {
+        if p != cp {
+            pub_state.players[p].reserved.retain(|rc| rc.is_public);
+        }
+    }
+    let raw_scores = raw_player_scores(&pub_state);
     let max_score = raw_scores
         .iter()
         .copied()

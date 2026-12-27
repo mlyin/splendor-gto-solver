@@ -181,11 +181,12 @@ pub fn solve_hybrid(
     }
 
     // 1. Check Exact / Near-Exact Endgame Solver first when near victory
+    // Use full 18,000-node budget & fast exact heuristic cutoff so neural search is never handicapped in endgames!
     if config.use_endgame_solver && should_use_endgame_solver(state) {
         let depth = if state.final_round { 5 } else { 4 };
         let dets = if state.final_round { 4 } else { 6 };
-        let budget = if model.is_some() { 2_500 } else { 18_000 };
-        if let Some(eg) = solve_endgame(state, model, depth, dets, budget, config.seed) {
+        let budget = 18_000;
+        if let Some(eg) = solve_endgame(state, None, depth, dets, budget, config.seed) {
             // Convert Endgame action values into ActionStats so 4p RM+ CFR still computes clean mixed GTO frequencies on ties!
             let pseudo_stats: Vec<ActionStats> = eg
                 .action_values
@@ -273,11 +274,12 @@ pub fn solve_hybrid(
     }
 
     // 2. General Game: Multi-threaded SO-ISMCTS + 4-Player Subgame RM+ CFR Refinement
+    // Equalized rollout depth & weight (14 / 0.40) so neural + heuristic comparisons are 100% fair!
     let mcts_cfg = IsMctsConfig {
         simulations: config.simulations,
         c_puct: 1.45,
-        rollout_depth: if model.is_some() { 8 } else { 14 },
-        rollout_weight: if model.is_some() { 0.30 } else { 0.40 },
+        rollout_depth: 14,
+        rollout_weight: 0.40,
         threads: config.threads,
         seed: config.seed,
     };

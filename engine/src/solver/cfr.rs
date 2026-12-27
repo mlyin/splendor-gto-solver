@@ -380,7 +380,13 @@ fn build_opponent_subtree(
     }
     if opp_plies_left == 0 {
         let leaf = if let Some(m) = model {
-            m.evaluate(state, &[]).values
+            let nv = m.evaluate_value_only(state);
+            let hv = evaluate_heuristic_4p(state);
+            let mut b = [0.0; NUM_PLAYERS];
+            for p in 0..NUM_PLAYERS {
+                b[p] = 0.30 * nv[p] + 0.70 * hv[p];
+            }
+            b
         } else {
             evaluate_heuristic_4p(state)
         };

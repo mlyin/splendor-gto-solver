@@ -16,8 +16,8 @@ def linear_to_dict(layer: torch.nn.Linear) -> dict:
     return {
         "in_dim": int(layer.in_features),
         "out_dim": int(layer.out_features),
-        "weight": [round(v, 6) for v in w],
-        "bias": [round(v, 6) for v in b],
+        "weight": w,
+        "bias": b,
     }
 
 
