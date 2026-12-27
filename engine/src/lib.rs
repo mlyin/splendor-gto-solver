@@ -176,4 +176,95 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn hybrid_solver_is_invariant_to_unseen_deck_order() {
+        let mut s1 = GameState::new(ExpansionConfig::default(), 42_000_001);
+        let mut s2 = s1.clone();
+        for d in 0..3 {
+            s2.decks[d].reverse();
+        }
+        // Also test when an opponent holds a blind-reserved card (hidden from P1)
+        s1.current_player = 1;
+        s2.current_player = 1;
+        apply_action(&mut s1, Action::ReserveDeck(2)).unwrap();
+        apply_action(&mut s2, Action::ReserveDeck(2)).unwrap();
+        s1.current_player = 0;
+        s2.current_player = 0;
+
+        let cfg = SolveConfig {
+            simulations: 160,
+            cfr_iterations: 120,
+            threads: 1,
+            use_endgame_solver: true,
+            seed: 98765,
+        };
+        let r1 = solve_hybrid(&s1, None, &cfg);
+        let r2 = solve_hybrid(&s2, None, &cfg);
+        assert_eq!(r1.best_action(), r2.best_action(), "Unseen deck order leaked into best action!");
+        for p in 0..4 {
+            assert!(
+                (r1.root_equity[p] - r2.root_equity[p]).abs() < 1e-9,
+                "Unseen deck order leaked into root equity: {:?} vs {:?}",
+                r1.root_equity,
+                r2.root_equity
+            );
+        }
+    }
+
+    #[test]
+    fn endgame_tiebreak_prefers_fewer_purchased_cards() {
+        use crate::eval::raw_player_scores;
+        let mut s = GameState::new(ExpansionConfig::default(), 77);
+        s.round = 24;
+        s.final_round = true;
+        s.current_player = 2; // Neutral active player so neither P1 nor P2 gets tempo bonus
+        s.nobles.clear();
+        // Both P1 and P2 at 15 VP, but P1 has 8 cards and P2 has 12 cards
+        s.players[0].purchased = vec![75, 76, 77, 50, 0, 1, 2, 3]; // 8 cards
+        s.players[0].card_and_noble_points = 15;
+        s.players[0].bonuses = [2, 2, 2, 2, 0];
+
+        s.players[1].purchased = vec![75, 76, 77, 50, 0, 1, 2, 3, 5, 6, 7, 8]; // 12 cards
+        s.players[1].card_and_noble_points = 15;
+        s.players[1].bonuses = [3, 3, 3, 3, 0];
+
+        let scores = raw_player_scores(&s);
+        assert!(
+            scores[0] > scores[1] + 2.5,
+            "Endgame cutoff eval must strongly favor 8-card leader over 12-card tied leader: {:?}",
+            scores
+        );
+    }
+
+    #[test]
+    fn noble_completion_prior_boosts_winning_zero_vp_card() {
+        use crate::eval::heuristic_action_priors;
+        let mut s = GameState::new(ExpansionConfig::default(), 99);
+        s.round = 20;
+        s.nobles = vec![0]; // 4W + 4U -> 3 VP
+        s.players[0].card_and_noble_points = 12;
+        s.players[0].bonuses = [3, 4, 0, 0, 0]; // 1 White short of Noble 0!
+        s.players[0].gems = [3, 3, 3, 3, 3];
+        s.board[0].card_id = Some(10); // T1 White 0VP (completes Noble -> 15 VP!)
+        s.board[1].card_id = Some(11); // T1 Blue 0VP (does NOT complete Noble)
+        let legal = legal_actions(&s);
+        let priors = heuristic_action_priors(&s, &legal);
+        let p_win = legal
+            .iter()
+            .position(|&a| matches!(a, Action::BuyVisible { slot: 0, .. }))
+            .map(|i| priors[i])
+            .unwrap();
+        let p_other = legal
+            .iter()
+            .position(|&a| matches!(a, Action::BuyVisible { slot: 1, .. }))
+            .map(|i| priors[i])
+            .unwrap();
+        assert!(
+            p_win > p_other * 3.0,
+            "Noble-winning 0-VP buy should strongly outrank non-noble 0-VP buy: {} vs {}",
+            p_win,
+            p_other
+        );
+    }
 }

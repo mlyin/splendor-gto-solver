@@ -9,6 +9,7 @@
 //! - Epsilon-Nash exploitability gap (maximum unilateral incentive to deviate at the root)
 
 use crate::eval::{evaluate_heuristic_4p, heuristic_action_priors};
+use crate::rng::Rng;
 use crate::rules::{apply_action, legal_actions};
 use crate::solver::is_mcts::ActionStats;
 use crate::solver::nn_bridge::NeuralModel;
@@ -36,6 +37,7 @@ pub struct CfrResult {
 /// Internal subgame tree node for exact multi-player RM+ traversals.
 enum SubNode {
     Leaf([f64; NUM_PLAYERS]),
+    Chance(Vec<SubNode>),
     Decision {
         player: usize,
         children: Vec<SubNode>,
@@ -81,6 +83,20 @@ impl SubNode {
     fn cfr_pass(&mut self, reach_weight: f64, iter_weight: f64, discount_pos: f64, discount_neg: f64) -> [f64; NUM_PLAYERS] {
         match self {
             SubNode::Leaf(v) => *v,
+            SubNode::Chance(worlds) => {
+                if worlds.is_empty() {
+                    return [0.25; NUM_PLAYERS];
+                }
+                let inv = 1.0 / (worlds.len() as f64);
+                let mut avg = [0.0f64; NUM_PLAYERS];
+                for w in worlds.iter_mut() {
+                    let v = w.cfr_pass(reach_weight, iter_weight, discount_pos, discount_neg);
+                    for k in 0..NUM_PLAYERS {
+                        avg[k] += v[k] * inv;
+                    }
+                }
+                avg
+            }
             SubNode::Decision {
                 player,
                 children,
@@ -124,6 +140,20 @@ impl SubNode {
     fn eval_average(&self) -> [f64; NUM_PLAYERS] {
         match self {
             SubNode::Leaf(v) => *v,
+            SubNode::Chance(worlds) => {
+                if worlds.is_empty() {
+                    return [0.25; NUM_PLAYERS];
+                }
+                let inv = 1.0 / (worlds.len() as f64);
+                let mut avg = [0.0f64; NUM_PLAYERS];
+                for w in worlds.iter() {
+                    let v = w.eval_average();
+                    for k in 0..NUM_PLAYERS {
+                        avg[k] += v[k] * inv;
+                    }
+                }
+                avg
+            }
             SubNode::Decision {
                 children,
                 strategy_sum,
@@ -143,12 +173,15 @@ impl SubNode {
     }
 }
 
-/// Runs 4-player subgame DCFR/RM+ over the top candidate moves from IS-MCTS.
+/// Runs information-safe 4-player full-orbit subgame DCFR/RM+ over the top candidate moves from IS-MCTS.
+/// Evaluates every root candidate across 3 common observer-consistent determinizations (zero deck-order leak!)
+/// and expands all 3 opponents (3 x 2 x 2 full orbit).
 pub fn refine_with_4p_cfr(
     root_state: &GameState,
     mcts_actions: &[ActionStats],
     model: Option<&NeuralModel>,
     iterations: usize,
+    seed: u64,
 ) -> CfrResult {
     let p0 = root_state.current_player;
     let top_k = mcts_actions.len().min(8);
@@ -163,23 +196,33 @@ pub fn refine_with_4p_cfr(
 
     let candidates: Vec<&ActionStats> = mcts_actions.iter().take(top_k).collect();
 
-    // Build compact 4-player interactive subgame:
+    // Draw 3 common observer-consistent determinizations from p0's viewpoint so unseen deck order
+    // and opponents' blind-reserved cards NEVER leak into CFR subgame evaluations!
+    let mut rng = Rng::from_seed(seed ^ 0x434652);
+    let num_worlds = 3usize;
+    let worlds: Vec<GameState> = (0..num_worlds)
+        .map(|_| root_state.determinize_for_player(p0, &mut rng))
+        .collect();
+
+    // Build compact full-orbit 4-player interactive subgame averaged over common determinizations:
     // Depth 0 = root player p0 (top_k actions)
     // Depth 1 = next player (top 3 responses)
     // Depth 2 = player +2 (top 2 responses)
-    // Leaf values blend IS-MCTS deep Q-values (60%) with the interactive counter-response leaf (40%)
-    // so BOTH deep horizon planning (MCTS) AND immediate 4-player adversarial counterplay (CFR) drive GTO!
+    // Depth 3 = player +3 (top 2 responses)
+    // Leaf values blend IS-MCTS deep Q-values (65%) with the interactive counter-response leaf (35%).
     let mut root_children = Vec::with_capacity(top_k);
     for cand in &candidates {
-        let mut s1 = root_state.clone();
-        if apply_action(&mut s1, cand.action).is_err() {
-            root_children.push(SubNode::Leaf(cand.q_values));
-            continue;
+        let mut world_nodes = Vec::with_capacity(num_worlds);
+        for w_state in &worlds {
+            let mut s1 = w_state.clone();
+            if apply_action(&mut s1, cand.action).is_err() {
+                world_nodes.push(SubNode::Leaf(cand.q_values));
+                continue;
+            }
+            finish_same_player_micro_phases(&mut s1, p0);
+            world_nodes.push(build_opponent_subtree(&s1, &cand.q_values, 3, model));
         }
-        // Complete any immediate micro-phase choices for same player greedily before opponent responds
-        finish_same_player_micro_phases(&mut s1, p0);
-        let child = build_opponent_subtree(&s1, &cand.q_values, 2, model);
-        root_children.push(child);
+        root_children.push(SubNode::Chance(world_nodes));
     }
 
     let mut root_node = SubNode::Decision {
@@ -192,11 +235,11 @@ pub fn refine_with_4p_cfr(
     let iters = iterations.max(60);
     for t in 1..=iters {
         let tf = t as f64;
-        // DCFR(1.5, 0.0, 2.0) schedule (Brown & Sandholm, 2019)
+        // DCFR(1.5, 0.0, 2.0) schedule (Brown & Sandholm, 2019): quadratic strategy weighting t^2
         let t_pos = tf.powf(1.5);
         let disc_pos = t_pos / (t_pos + 1.0);
         let disc_neg = 0.0; // RM+ reset
-        let iter_weight = (tf / (tf + 1.0)).powi(2);
+        let iter_weight = tf * tf;
         root_node.cfr_pass(1.0, iter_weight, disc_pos, disc_neg);
     }
 
@@ -211,16 +254,16 @@ pub fn refine_with_4p_cfr(
             (avg, eqs)
         }
         SubNode::Leaf(v) => (vec![1.0], vec![*v]),
+        SubNode::Chance(_) => (vec![1.0], vec![root_node.eval_average()]),
     };
 
     // Quantal-Regularized Equilibrium (QRE / Entropic CFR) blend:
-    // Preserves pure 95-100% strategies when one move clearly leads (>1.5% EV),
-    // while cleanly mixing genuinely tied / close equilibrium lines (<1.0% EV gap).
+    // Preserves sharp pure strategies when one move leads while mixing genuinely tied lines.
     let best_ev = child_equities
         .iter()
         .map(|eq| eq[p0])
         .fold(f64::NEG_INFINITY, f64::max);
-    let qre_tau = 0.0055; // 0.55% win-rate temperature
+    let qre_tau = 0.0035; // 0.35% win-rate temperature
     let mut qre_weights = vec![0.0; child_equities.len()];
     let mut qre_sum = 0.0;
     for (i, eq) in child_equities.iter().enumerate() {
@@ -238,8 +281,8 @@ pub fn refine_with_4p_cfr(
     if qre_sum > 0.0 {
         for i in 0..child_equities.len() {
             let qre_p = qre_weights[i] / qre_sum;
-            // Blend 55% DCFR empirical equilibrium + 45% QRE quantal response
-            root_avg_strat[i] = 0.55 * cfr_avg_strat[i] + 0.45 * qre_p;
+            // Blend 75% DCFR empirical equilibrium + 25% QRE quantal response
+            root_avg_strat[i] = 0.75 * cfr_avg_strat[i] + 0.25 * qre_p;
         }
         let s: f64 = root_avg_strat.iter().sum();
         if s > 0.0 {
@@ -362,7 +405,7 @@ fn build_opponent_subtree(
             .unwrap_or(std::cmp::Ordering::Equal)
     });
 
-    let branch = if opp_plies_left >= 2 { 3 } else { 2 };
+    let branch = if opp_plies_left >= 3 { 3 } else { 2 };
     let k = order.len().min(branch);
     let mut children = Vec::with_capacity(k);
 

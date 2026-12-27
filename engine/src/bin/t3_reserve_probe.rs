@@ -109,7 +109,7 @@ fn main() {
                                     r.game_first_t3_res_rounds.push(round as u16);
                                 }
                                 if seat_first_cid[p].is_none() {
-                                    seat_first_cid[p] = Some(255);
+                                    seat_first_cid[p] = state.decks[2].last().copied();
                                     r.seat_first_t3_res_rounds.push(round as u16);
                                     r.seat_first_t3_res_bonuses.push(state.players[p].card_count());
                                     r.seat_first_t3_res_vps.push(state.players[p].total_points());

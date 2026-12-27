@@ -77,7 +77,7 @@ pub fn solve_endgame(
     let p0 = state.current_player;
     let has_hidden = state.players.iter().enumerate().any(|(i, pl)| {
         i != p0 && pl.reserved.iter().any(|rc| !rc.is_public)
-    }) || !state.final_round;
+    }) || !state.final_round || p0 + 1 < NUM_PLAYERS;
 
     let num_dets = if has_hidden {
         determinizations.max(1)
@@ -99,10 +99,11 @@ pub fn solve_endgame(
             .unwrap_or(std::cmp::Ordering::Equal)
     });
 
+    let per_action_budget = (node_budget_per_det / root_actions.len().max(1)).max(128);
+
     for _d in 0..num_dets {
         let det_state = state.determinize_for_player(p0, &mut rng);
         let mut tt: HashMap<(u64, u8), ([f64; NUM_PLAYERS], bool)> = HashMap::with_capacity(4096);
-        let mut nodes = 0usize;
 
         for &idx in &order {
             let act = root_actions[idx];
@@ -110,15 +111,18 @@ pub fn solve_endgame(
             if apply_action(&mut next, act).is_err() {
                 continue;
             }
+            let mut nodes = 0usize;
+            let next_depth = max_depth.saturating_sub(u8::from(next.current_player != p0));
             let (val, exact) = maxn(
                 &next,
-                max_depth.saturating_sub(1),
+                next_depth,
                 1.0,
                 model,
                 &mut tt,
                 &mut nodes,
-                node_budget_per_det,
+                per_action_budget,
             );
+            total_nodes += nodes;
             if !exact {
                 all_exact = false;
             }
@@ -126,7 +130,6 @@ pub fn solve_endgame(
                 accum[idx][k] += val[k];
             }
         }
-        total_nodes += nodes;
     }
 
     let inv = 1.0 / (num_dets as f64);
@@ -203,9 +206,9 @@ fn maxn(
             .unwrap_or(std::cmp::Ordering::Equal)
     });
 
-    // At deeper plies, cap branching to top tactical moves unless we are in the final round
+    // Search every legal action in the final round; cap deeper non-final plies for speed
     let branch_cap = if state.final_round {
-        order.len().min(12)
+        order.len()
     } else if depth >= 3 {
         order.len().min(6)
     } else {
@@ -215,6 +218,7 @@ fn maxn(
 
     let mut best_val = [-1.0f64; NUM_PLAYERS];
     let mut branch_exact = !pruned_branch;
+    let _ = upper_bound;
 
     for &idx in order.iter().take(branch_cap) {
         let mut next = state.clone();
@@ -227,11 +231,10 @@ fn maxn(
         } else {
             depth.saturating_sub(1)
         };
-        let child_bound = 1.0 - best_val[p].max(0.0);
         let (val, child_exact) = maxn(
             &next,
             next_depth,
-            child_bound,
+            1.0,
             model,
             tt,
             nodes,
@@ -242,9 +245,8 @@ fn maxn(
         }
         if val[p] > best_val[p] {
             best_val = val;
-            // Immediate shallow cutoff: since sum of payoffs = 1.0, finding a guaranteed win (1.0)
-            // or hitting upper_bound cannot be improved!
-            if best_val[p] >= upper_bound - 1e-6 || best_val[p] >= 0.9999 {
+            // Guaranteed unique win (1.0) cannot be beaten by any sibling
+            if best_val[p] >= 1.0 - 1e-9 {
                 break;
             }
         }
@@ -259,7 +261,7 @@ fn maxn(
         branch_exact = false;
     }
 
-    if tt.len() < 120_000 {
+    if *nodes < node_budget && tt.len() < 120_000 {
         tt.insert(key, (best_val, branch_exact));
     }
     (best_val, branch_exact)
