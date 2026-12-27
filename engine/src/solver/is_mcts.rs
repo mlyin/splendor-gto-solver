@@ -134,16 +134,28 @@ pub fn run_ismcts(
         }
     }
 
+    let mut fb_rng = Rng::from_seed(config.seed ^ 0x55AA_33CC);
     let mut action_stats: Vec<ActionStats> = root_actions
         .iter()
         .map(|&a| {
-            if let Some(&(visits, sum_v, sum_p, cnt)) = merged.get(&a) {
-                let mut q = [0.25; NUM_PLAYERS];
-                if visits > 0 {
-                    for p in 0..NUM_PLAYERS {
-                        q[p] = sum_v[p] / (visits as f64);
-                    }
+            let mut fallback_eval = || {
+                let mut ns = state.clone();
+                if apply_action(&mut ns, a).is_ok() {
+                    evaluate_leaf(&ns, model, config, &mut fb_rng)
+                } else {
+                    evaluate_heuristic_4p(state)
                 }
+            };
+            if let Some(&(visits, sum_v, sum_p, cnt)) = merged.get(&a) {
+                let q = if visits > 0 {
+                    let mut arr = [0.0; NUM_PLAYERS];
+                    for p in 0..NUM_PLAYERS {
+                        arr[p] = sum_v[p] / (visits as f64);
+                    }
+                    arr
+                } else {
+                    fallback_eval()
+                };
                 ActionStats {
                     action: a,
                     visits,
@@ -154,7 +166,7 @@ pub fn run_ismcts(
                 ActionStats {
                     action: a,
                     visits: 0,
-                    q_values: [0.25; NUM_PLAYERS],
+                    q_values: fallback_eval(),
                     prior: 0.0,
                 }
             }

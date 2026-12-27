@@ -274,16 +274,16 @@ export const SolverPanel: React.FC<SolverPanelProps> = ({
             </div>
           </div>
 
-          {/* GTO Wizard Strategy Table */}
+          {/* GTO Wizard Strategy Table (ALL legal moves with distinct EVs) */}
           <div className="gto-table-wrap">
             <div className="gto-table-head">
-              <span>Action (Click to Play)</span>
+              <span>All {report.moves.length} Legal Actions (Click to Play)</span>
               <span className="num">GTO %</span>
               <span className="num">Win EV</span>
               <span className="num">ΔEV</span>
             </div>
-            <div className="gto-rows">
-              {report.moves.slice(0, 12).map((m, idx) => {
+            <div className="gto-rows" style={{ maxHeight: 380, overflowY: 'auto' }}>
+              {report.moves.map((m, idx) => {
                 const freqPct = m.gto_frequency * 100;
                 const evPct = m.ev_win_prob * 100;
                 const dEvPct = m.delta_ev * 100;
