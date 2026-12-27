@@ -134,16 +134,18 @@ pub fn run_ismcts(
         }
     }
 
+    let cp = state.current_player;
     let mut fb_rng = Rng::from_seed(config.seed ^ 0x55AA_33CC);
     let mut action_stats: Vec<ActionStats> = root_actions
         .iter()
         .map(|&a| {
             let mut fallback_eval = || {
-                let mut ns = state.clone();
+                // Determinize before evaluating unvisited root edges so unseen deck order never leaks!
+                let mut ns = state.determinize_for_player(cp, &mut fb_rng);
                 if apply_action(&mut ns, a).is_ok() {
                     evaluate_leaf(&ns, model, config, &mut fb_rng)
                 } else {
-                    evaluate_heuristic_4p(state)
+                    evaluate_heuristic_4p(&ns)
                 }
             };
             if let Some(&(visits, sum_v, sum_p, cnt)) = merged.get(&a) {

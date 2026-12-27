@@ -282,7 +282,7 @@ pub fn solve_hybrid(
         seed: config.seed,
     };
     let mcts = run_ismcts(state, model, &mcts_cfg);
-    let cfr = refine_with_4p_cfr(state, &mcts.actions, model, config.cfr_iterations);
+    let cfr = refine_with_4p_cfr(state, &mcts.actions, model, config.cfr_iterations, config.seed);
 
     let visits_map: std::collections::HashMap<Action, usize> = mcts
         .actions

@@ -285,6 +285,9 @@ impl GameState {
                 }
             }
 
+            // Sort hidden pool before deterministic shuffle so identical public states
+            // with different unseen deck orders yield bit-identical determinizations.
+            pool.sort_unstable();
             rng.shuffle(&mut pool);
             let deck_len = det.decks[d].len();
             det.decks[d].clear();

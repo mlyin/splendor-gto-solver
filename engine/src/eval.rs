@@ -165,7 +165,26 @@ pub fn card_token_deficit(pl: &PlayerState, card: &crate::types::Card, tp_enable
 /// Computes raw strategic strength scores for all 4 players in `state`.
 pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
     let mut scores = [0.0f64; NUM_PLAYERS];
+    let is_base = state.expansions.mask() == 0;
     let game_progress = (state.round as f64 / 22.0).clamp(0.0, 1.0);
+    let max_pts = state
+        .players
+        .iter()
+        .map(|p| p.total_points())
+        .max()
+        .unwrap_or(0);
+    let late_endgame_tiebreak = !state.expansions.cities && max_pts >= 13;
+    let min_leader_cards = if late_endgame_tiebreak {
+        state
+            .players
+            .iter()
+            .filter(|pl| pl.total_points() == max_pts)
+            .map(|pl| pl.card_count())
+            .min()
+            .unwrap_or(0)
+    } else {
+        0
+    };
 
     // Precompute gem color demand across Nobles, Cities, and Tier 1/2/3 cards on board
     let mut color_demand = [1.0f64; NUM_COLORS];
@@ -264,12 +283,15 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
             }
         }
 
-        // 2. Permanent Engine Bonuses (strictly more valuable than the 3-4 temporary gems spent to buy them!)
-        let engine_weight = 2.65 - 0.85 * game_progress;
-        for c in 0..NUM_COLORS {
-            let b = pl.bonuses[c] as f64;
-            let eff_b = if b <= 5.0 { b } else { 5.0 + (b - 5.0) * 0.45 };
-            s += eff_b * engine_weight * (0.85 + 0.12 * color_demand[c].min(3.0));
+        // 2. Permanent Engine Bonuses (strictly more valuable than temporary gems early/mid;
+        //    zeroed in >=13 VP endgame race so tie-break discipline beats bloated engines!)
+        if !late_endgame_tiebreak {
+            let engine_weight = 2.65 - 0.85 * game_progress;
+            for c in 0..NUM_COLORS {
+                let b = pl.bonuses[c] as f64;
+                let eff_b = if b <= 5.0 { b } else { 5.0 + (b - 5.0) * 0.45 };
+                s += eff_b * engine_weight * (0.85 + 0.12 * color_demand[c].min(3.0));
+            }
         }
 
         // 3. Color-Aware Token Liquidity (strictly below permanent bonuses so buying ALWAYS dominates hoarding!)
@@ -322,7 +344,8 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
         }
         s += best_ready;
 
-        // Reserved cards: valuable when close to purchase, mild tempo drag when far out of reach (def >= 6)
+        // Reserved cards: valuable when close to purchase, mild tempo drag when far out of reach (def >= 6),
+        // plus bank-shortage penalty in Base Splendor when the bank literally cannot supply missing gems!
         for rc in &pl.reserved {
             let card = card_by_id(rc.card_id);
             let def = card_token_deficit(pl, card, state.expansions.trading_posts);
@@ -331,6 +354,43 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
             } else if def >= 6 {
                 s -= 0.30;
             }
+            if is_base {
+                let mut bank_shortage = 0u8;
+                for c in 0..NUM_COLORS {
+                    let need = card.cost[c].saturating_sub(pl.bonuses[c] + pl.gems[c]);
+                    bank_shortage += need.saturating_sub(state.bank_gems[c]);
+                }
+                let shortage = bank_shortage.saturating_sub(pl.gold);
+                if shortage > 0 {
+                    s -= 0.24 * (shortage.min(3) as f64);
+                }
+            }
+        }
+
+        // Bank color-scarcity leverage (Base Splendor): holding gems of depleted bank colors (<= 2 left)
+        // that feed near-affordable visible cards (def <= 2) creates real scarcity control.
+        if is_base {
+            let mut scarcity_bonus = 0.0f64;
+            for c in 0..NUM_COLORS {
+                if pl.gems[c] > 0 && state.bank_gems[c] <= 2 {
+                    let mut best_card_w = 0.0f64;
+                    for slot in 0..TOTAL_BOARD_SLOTS {
+                        if let Some(cid) = state.board[slot].card_id {
+                            let card = card_by_id(cid);
+                            if card.cost[c] > pl.bonuses[c]
+                                && card_token_deficit(pl, card, false) <= 2
+                            {
+                                let w = 0.04 * (1.0 + card.points as f64);
+                                if w > best_card_w {
+                                    best_card_w = w;
+                                }
+                            }
+                        }
+                    }
+                    scarcity_bonus += ((3 - state.bank_gems[c]) as f64) * best_card_w;
+                }
+            }
+            s += scarcity_bonus.min(0.65);
         }
 
         // 5. Noble Proximity (when Cities is OFF)
@@ -393,7 +453,13 @@ pub fn raw_player_scores(state: &GameState) -> [f64; NUM_PLAYERS] {
         }
 
         // 8. Tie-breaker bonus + Tempo bonus
-        if pts >= 10.0 {
+        if late_endgame_tiebreak {
+            s -= (pl.card_count() as f64) * 0.24;
+            if pl.total_points() == max_pts {
+                let excess = pl.card_count().saturating_sub(min_leader_cards) as f64;
+                s -= excess * 0.50;
+            }
+        } else if pts >= 10.0 {
             s -= (pl.card_count() as f64) * 0.12;
         }
         if p == state.current_player {
@@ -459,7 +525,105 @@ pub fn heuristic_action_priors(state: &GameState, actions: &[Action]) -> Vec<f64
 
     let p_idx = state.current_player;
     let pl = &state.players[p_idx];
+    let is_base = state.expansions.mask() == 0;
+    let table_max_pts = state
+        .players
+        .iter()
+        .map(|p| p.total_points())
+        .max()
+        .unwrap_or(0);
     let mut logits = Vec::with_capacity(actions.len());
+
+    // Precompute colors whose +1 bonus immediately completes a Noble for each seat (when table_max_pts >= 10)
+    let mut noble_complete_mask = [0u8; NUM_PLAYERS];
+    if !state.expansions.cities && table_max_pts >= 10 {
+        for seat in 0..NUM_PLAYERS {
+            let spl = &state.players[seat];
+            for &nid in state.nobles.iter().chain(spl.reserved_nobles.iter()) {
+                let n = noble_by_id(nid);
+                let mut missing_total = 0u8;
+                let mut missing_col = 0usize;
+                for c in 0..NUM_COLORS {
+                    let gap = n.req[c].saturating_sub(spl.bonuses[c]);
+                    if gap > 0 {
+                        missing_total += gap;
+                        missing_col = c;
+                    }
+                }
+                if missing_total == 1 {
+                    noble_complete_mask[seat] |= 1 << missing_col;
+                }
+            }
+        }
+    }
+
+    // Helper for Base Splendor opponent bank-choking denial bonus on TakeDistinct / TakeTwo
+    let bank_choke_bonus = |mask: u8, take_two_col: Option<usize>| -> f64 {
+        if !is_base {
+            return 0.0;
+        }
+        let mut best_choke = 0.0f64;
+        for c in 0..NUM_COLORS {
+            let taken = match take_two_col {
+                Some(tc) => {
+                    if tc == c { 2u8 } else { 0u8 }
+                }
+                None => {
+                    if (mask & (1 << c)) != 0 { 1u8 } else { 0u8 }
+                }
+            };
+            if taken == 0 {
+                continue;
+            }
+            let last = state.bank_gems[c] == 1;
+            let dbl = state.bank_gems[c] >= 4 && state.bank_gems[c].saturating_sub(taken) < 4;
+            if !last && !dbl {
+                continue;
+            }
+            let target_def = if last { 1u8 } else { 2u8 };
+            let base_w = if last { 0.65 } else { 0.35 };
+
+            for opp in 0..NUM_PLAYERS {
+                if opp == p_idx {
+                    continue;
+                }
+                let opl = &state.players[opp];
+                let dist = ((opp + NUM_PLAYERS - p_idx + 3) % NUM_PLAYERS) as f64;
+                let dist_denom = 1.0 + 0.25 * dist;
+                for slot in 0..TOTAL_BOARD_SLOTS {
+                    if let Some(cid) = state.board[slot].card_id {
+                        let card = card_by_id(cid);
+                        if card.points < 2 {
+                            continue;
+                        }
+                        if card_token_deficit(opl, card, false) != target_def {
+                            continue;
+                        }
+                        let need_c = card.cost[c].saturating_sub(opl.bonuses[c] + opl.gems[c]);
+                        if need_c < target_def {
+                            continue;
+                        }
+                        let mut raw_need = 0u8;
+                        for k in 0..NUM_COLORS {
+                            raw_need += card.cost[k].saturating_sub(opl.bonuses[k] + opl.gems[k]);
+                        }
+                        if raw_need == need_c {
+                            let win_mult = if opl.total_points() + card.points >= STANDARD_WIN_POINTS {
+                                2.0
+                            } else {
+                                1.0
+                            };
+                            let w = (base_w * win_mult) / dist_denom;
+                            if w > best_choke {
+                                best_choke = w;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        best_choke
+    };
 
     // Compute colors needed by affordable/near-affordable target cards for current player
     let mut wanted_gems = [0.15f64; NUM_COLORS];
@@ -542,6 +706,18 @@ pub fn heuristic_action_priors(state: &GameState, actions: &[Action]) -> Vec<f64
                 {
                     v += 5.0;
                 }
+                if !state.expansions.cities && table_max_pts >= 10 {
+                    if let Some(col) = card.bonus_color {
+                        if (noble_complete_mask[p_idx] & (1 << (col as u8))) != 0 {
+                            v += 3.0;
+                            if pl.total_points() + card.points < STANDARD_WIN_POINTS
+                                && pl.total_points() + card.points + 3 >= STANDARD_WIN_POINTS
+                            {
+                                v += 5.0;
+                            }
+                        }
+                    }
+                }
                 if let Some(plan) = compute_payment(state, p_idx, card, double_golds) {
                     v -= (plan.gold_spent as f64) * 0.18 + (plan.double_golds_spent as f64) * 0.3;
                 }
@@ -557,6 +733,18 @@ pub fn heuristic_action_priors(state: &GameState, actions: &[Action]) -> Vec<f64
                 if pl.total_points() + card.points >= STANDARD_WIN_POINTS && !state.expansions.cities
                 {
                     v += 5.0;
+                }
+                if !state.expansions.cities && table_max_pts >= 10 {
+                    if let Some(col) = card.bonus_color {
+                        if (noble_complete_mask[p_idx] & (1 << (col as u8))) != 0 {
+                            v += 3.0;
+                            if pl.total_points() + card.points < STANDARD_WIN_POINTS
+                                && pl.total_points() + card.points + 3 >= STANDARD_WIN_POINTS
+                            {
+                                v += 5.0;
+                            }
+                        }
+                    }
                 }
                 if let Some(plan) = compute_payment(state, p_idx, card, double_golds) {
                     v -= (plan.gold_spent as f64) * 0.18 + (plan.double_golds_spent as f64) * 0.3;
@@ -579,6 +767,8 @@ pub fn heuristic_action_priors(state: &GameState, actions: &[Action]) -> Vec<f64
                 }
                 if pl.total_tokens() + mask.count_ones() as u8 > 10 {
                     v -= 0.7;
+                } else {
+                    v += bank_choke_bonus(mask, None);
                 }
                 v
             }
@@ -590,6 +780,8 @@ pub fn heuristic_action_priors(state: &GameState, actions: &[Action]) -> Vec<f64
                 }
                 if pl.total_tokens() + 2 > 10 {
                     v -= 0.7;
+                } else {
+                    v += bank_choke_bonus(0, Some(ci));
                 }
                 v
             }
@@ -605,18 +797,31 @@ pub fn heuristic_action_priors(state: &GameState, actions: &[Action]) -> Vec<f64
                     };
                 }
                 // Check if an opponent can buy this card soon (hate-draft / blocking!)
+                let mut max_noble_snipe_block = 0.0f64;
                 for opp in 0..NUM_PLAYERS {
-                    if opp != p_idx
-                        && card_token_deficit(
-                            &state.players[opp],
-                            card,
-                            state.expansions.trading_posts,
-                        ) <= 1
-                        && card.points >= 2
-                    {
+                    if opp == p_idx {
+                        continue;
+                    }
+                    let odef = card_token_deficit(
+                        &state.players[opp],
+                        card,
+                        state.expansions.trading_posts,
+                    );
+                    if odef <= 1 && card.points >= 2 {
                         v += 1.1;
                     }
+                    if !state.expansions.cities && table_max_pts >= 10 && odef == 0 {
+                        if let Some(col) = card.bonus_color {
+                            if (noble_complete_mask[opp] & (1 << (col as u8))) != 0
+                                && state.players[opp].total_points() + card.points + 3
+                                    >= STANDARD_WIN_POINTS
+                            {
+                                max_noble_snipe_block = 4.0;
+                            }
+                        }
+                    }
                 }
+                v += max_noble_snipe_block;
                 v
             }
             Action::ReserveDeck(d) => {
